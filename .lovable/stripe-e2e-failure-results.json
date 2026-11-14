@@ -1,0 +1,181 @@
+{
+  "ran_at": "2026-08-09 01:59 UTC",
+  "cases": [
+    {
+      "plan": "premium",
+      "business_id": "11111111-1111-4111-8111-000000000001",
+      "passed": true,
+      "reason": "",
+      "checks": [
+        {
+          "name": "baseline paid access",
+          "ok": true,
+          "detail": "plan=premium featured=False"
+        },
+        {
+          "name": "baseline publicly readable",
+          "ok": true,
+          "detail": "http 200"
+        },
+        {
+          "name": "simulator: toggle failure authorised",
+          "ok": true,
+          "detail": "http 200: {'mode': 'fail', 'grace_until': '2026-09-24T01:01:19+00:00', 'billing_status': 'past_due', 'featured_after': False, 'listing_status': 'published', 'featured_bef"
+        },
+        {
+          "name": "failure: billing marked past due",
+          "ok": true,
+          "detail": "status=past_due"
+        },
+        {
+          "name": "failure: grace window open in the future",
+          "ok": true,
+          "detail": "grace_until=2026-09-24T01:01:19+00:00"
+        },
+        {
+          "name": "grace: paid access retained during grace",
+          "ok": true,
+          "detail": "plan=premium featured=False"
+        },
+        {
+          "name": "grace: public directory access uninterrupted",
+          "ok": true,
+          "detail": "{'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a1'} vs baseline {'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a1'}"
+        },
+        {
+          "name": "simulator: grace exhaustion authorised",
+          "ok": true,
+          "detail": "http 200: {'mode': 'exhaust_grace', 'grace_until': '2026-08-09T01:58:06.551531+00:00', 'billing_status': 'expired', 'featured_after': False, 'listing_status': 'published'"
+        },
+        {
+          "name": "downgrade: subscription lapsed",
+          "ok": true,
+          "detail": "status=expired"
+        },
+        {
+          "name": "downgrade: entitlements fall back to Free",
+          "ok": true,
+          "detail": "plan=free"
+        },
+        {
+          "name": "downgrade: public directory access uninterrupted",
+          "ok": true,
+          "detail": "{'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a1'} vs baseline {'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a1'}"
+        },
+        {
+          "name": "simulator: recovery authorised",
+          "ok": true,
+          "detail": "http 200: {'mode': 'recover', 'grace_until': None, 'billing_status': 'active', 'featured_after': False, 'listing_status': 'published', 'featured_before': False, 'subscrip"
+        },
+        {
+          "name": "recovery: billing active again",
+          "ok": true,
+          "detail": "status=active"
+        },
+        {
+          "name": "recovery: grace window cleared",
+          "ok": true,
+          "detail": "grace_until=None"
+        },
+        {
+          "name": "recovery: paid access restored",
+          "ok": true,
+          "detail": "plan=premium featured=False"
+        },
+        {
+          "name": "recovery: public directory access uninterrupted",
+          "ok": true,
+          "detail": "{'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a1'} vs baseline {'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a1'}"
+        }
+      ]
+    },
+    {
+      "plan": "featured",
+      "business_id": "11111111-1111-4111-8111-000000000002",
+      "passed": true,
+      "reason": "",
+      "checks": [
+        {
+          "name": "baseline paid access",
+          "ok": true,
+          "detail": "plan=free featured=True"
+        },
+        {
+          "name": "baseline publicly readable",
+          "ok": true,
+          "detail": "http 200"
+        },
+        {
+          "name": "simulator: toggle failure authorised",
+          "ok": true,
+          "detail": "http 200: {'mode': 'fail', 'grace_until': '2026-09-24T01:48:35+00:00', 'billing_status': 'past_due', 'featured_after': True, 'listing_status': 'published', 'featured_befo"
+        },
+        {
+          "name": "failure: billing marked past due",
+          "ok": true,
+          "detail": "status=past_due"
+        },
+        {
+          "name": "failure: grace window open in the future",
+          "ok": true,
+          "detail": "grace_until=2026-09-24T01:48:35+00:00"
+        },
+        {
+          "name": "grace: paid access retained during grace",
+          "ok": true,
+          "detail": "plan=free featured=True"
+        },
+        {
+          "name": "grace: public directory access uninterrupted",
+          "ok": true,
+          "detail": "{'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a2'} vs baseline {'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a2'}"
+        },
+        {
+          "name": "simulator: grace exhaustion authorised",
+          "ok": true,
+          "detail": "http 200: {'mode': 'exhaust_grace', 'grace_until': '2026-08-09T01:58:08.890041+00:00', 'billing_status': 'expired', 'featured_after': False, 'listing_status': 'published'"
+        },
+        {
+          "name": "downgrade: subscription lapsed",
+          "ok": true,
+          "detail": "status=expired"
+        },
+        {
+          "name": "downgrade: featured placement removed",
+          "ok": true,
+          "detail": "featured=False"
+        },
+        {
+          "name": "downgrade: public directory access uninterrupted",
+          "ok": true,
+          "detail": "{'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a2'} vs baseline {'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a2'}"
+        },
+        {
+          "name": "simulator: recovery authorised",
+          "ok": true,
+          "detail": "http 200: {'mode': 'recover', 'grace_until': None, 'billing_status': 'active', 'featured_after': True, 'listing_status': 'published', 'featured_before': False, 'subscript"
+        },
+        {
+          "name": "recovery: billing active again",
+          "ok": true,
+          "detail": "status=active"
+        },
+        {
+          "name": "recovery: grace window cleared",
+          "ok": true,
+          "detail": "grace_until=None"
+        },
+        {
+          "name": "recovery: paid access restored",
+          "ok": true,
+          "detail": "plan=free featured=True"
+        },
+        {
+          "name": "recovery: public directory access uninterrupted",
+          "ok": true,
+          "detail": "{'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a2'} vs baseline {'http': 200, 'readable': True, 'status': 'published', 'slug': 'qa-e2e-business-a2'}"
+        }
+      ]
+    }
+  ]
+}

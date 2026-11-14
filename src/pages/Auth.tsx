@@ -1,0 +1,180 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { z } from "zod";
+import { toast } from "sonner";
+import { Shield } from "lucide-react";
+import { Mail, Lock, User as UserIcon, ArrowLeft } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const signInSchema = z.object({
+  email: z.string().trim().email("Invalid email").max(255),
+  password: z.string().min(6, "Password must be at least 6 characters").max(128),
+});
+const signUpSchema = signInSchema.extend({
+  displayName: z.string().trim().min(2, "Name too short").max(80),
+});
+
+const STAFF_ROLES = ["admin", "editor", "sales_admin", "moderator"] as const;
+
+async function resolvePostLoginPath(userId: string, requestedRedirect: string): Promise<string> {
+  const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  const roles = (data || []).map((r: any) => r.role as string);
+  const isStaff = roles.some((r) => (STAFF_ROLES as readonly string[]).includes(r));
+  if (requestedRedirect === "/admin") {
+    if (isStaff) return "/admin";
+    toast.error("Your account does not have admin access.");
+    return "/dashboard";
+  }
+  // Auto-route staff to /admin when they sign in.
+  if (isStaff) return "/admin";
+  // Non-staff users default to their personal dashboard when no explicit redirect was given.
+  if (!requestedRedirect || requestedRedirect === "/") return "/dashboard";
+  return requestedRedirect;
+}
+
+const Auth = () => {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const redirect = params.get("redirect") || "/";
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<"signin" | "signup">("signin");
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    (async () => {
+      const path = await resolvePostLoginPath(user.id, redirect);
+      if (alive) navigate(path, { replace: true });
+    })();
+    return () => { alive = false; };
+  }, [user, navigate, redirect]);
+
+  const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const parsed = signInSchema.safeParse({
+      email: form.get("email"), password: form.get("password"),
+    });
+    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    setLoading(true);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: parsed.data.email as string,
+      password: parsed.data.password as string,
+    });
+    setLoading(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Welcome back!");
+    const path = data.user ? await resolvePostLoginPath(data.user.id, redirect) : redirect;
+    navigate(path, { replace: true });
+  };
+
+  const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const parsed = signUpSchema.safeParse({
+      email: form.get("email"), password: form.get("password"), displayName: form.get("displayName"),
+    });
+    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: {
+        emailRedirectTo: `${window.location.origin}${redirect}`,
+        data: { display_name: parsed.data.displayName },
+      },
+    });
+    setLoading(false);
+    if (error) toast.error(error.message);
+    else toast.success("Check your email to confirm your account.");
+  };
+
+  const handleGoogle = async () => {
+    setLoading(true);
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: `${window.location.origin}${redirect}`,
+    });
+    if (result.error) { setLoading(false); toast.error("Google sign-in failed"); }
+  };
+
+  return (
+    <div className="min-h-screen bg-muted/40 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-4">
+          <ArrowLeft className="h-4 w-4" /> Back to DesiHerald
+        </Link>
+        <div className="bg-card border border-border/60 rounded-2xl shadow-card p-6 md:p-8">
+          <h1 className="text-2xl font-bold text-secondary">Welcome to DesiHerald</h1>
+          <p className="text-sm text-muted-foreground mt-1">Sign in to leave reviews, claim listings, and more.</p>
+
+          <Tabs value={tab} onValueChange={(v) => setTab(v as "signin" | "signup")} className="mt-6">
+            <TabsList className="grid grid-cols-2 w-full">
+              <TabsTrigger value="signin">Sign in</TabsTrigger>
+              <TabsTrigger value="signup">Create account</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="signin">
+              <form onSubmit={handleSignIn} className="space-y-4 mt-4">
+                <Field id="email" label="Email" type="email" icon={Mail} placeholder="you@example.com" />
+                <Field id="password" label="Password" type="password" icon={Lock} placeholder="••••••••" />
+                <Button type="submit" variant="hero" className="w-full" disabled={loading}>
+                  {loading ? "Signing in…" : "Sign in"}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <form onSubmit={handleSignUp} className="space-y-4 mt-4">
+                <Field id="displayName" label="Your name" type="text" icon={UserIcon} placeholder="Priya Sharma" />
+                <Field id="email" label="Email" type="email" icon={Mail} placeholder="you@example.com" />
+                <Field id="password" label="Password" type="password" icon={Lock} placeholder="At least 6 characters" />
+                <Button type="submit" variant="hero" className="w-full" disabled={loading}>
+                  {loading ? "Creating account…" : "Create account"}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
+            <div className="relative flex justify-center"><span className="bg-card px-3 text-xs text-muted-foreground uppercase tracking-wider">or</span></div>
+          </div>
+
+          <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>
+            <svg className="h-4 w-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Continue with Google
+          </Button>
+
+          {redirect !== "/admin" && (
+            <Link
+              to="/auth?redirect=/admin"
+              className="flex items-center justify-center gap-2 w-full mt-3 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+            >
+              <Shield className="h-4 w-4" />
+              Sign in to Admin Panel
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Field = ({ id, label, type, icon: Icon, placeholder }: { id: string; label: string; type: string; icon: React.ComponentType<{ className?: string }>; placeholder?: string }) => (
+  <div>
+    <Label htmlFor={id}>{label}</Label>
+    <div className="relative mt-1.5">
+      <Icon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Input id={id} name={id} type={type} required placeholder={placeholder} className="pl-9" />
+    </div>
+  </div>
+);
+
+export default Auth;

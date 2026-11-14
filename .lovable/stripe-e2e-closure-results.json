@@ -1,0 +1,187 @@
+{
+  "ran_at": "2026-08-09 02:07 UTC",
+  "passed": 30,
+  "total": 30,
+  "checks": [
+    {
+      "group": "isolation",
+      "name": "paid business resolves to its paid plan",
+      "ok": true,
+      "detail": "plan=premium"
+    },
+    {
+      "group": "isolation",
+      "name": "featured business carries the placement",
+      "ok": true,
+      "detail": "featured=True"
+    },
+    {
+      "group": "isolation",
+      "name": "free business stays on Free",
+      "ok": true,
+      "detail": "plan=free"
+    },
+    {
+      "group": "isolation",
+      "name": "free business gets no Featured placement",
+      "ok": true,
+      "detail": "featured=False"
+    },
+    {
+      "group": "isolation",
+      "name": "free business has no live subscription entitlement",
+      "ok": true,
+      "detail": "granted=[]"
+    },
+    {
+      "group": "isolation",
+      "name": "free business billing view shows no active paid subscription",
+      "ok": true,
+      "detail": "http 200 {\"prices\": [{\"currency\": \"USD\", \"plan_code\": \"featured\", \"purchasable\": true, \"billing_interval\": \"monthly\", \"unit_amount_cents\": 4900}, {\"c"
+    },
+    {
+      "group": "separation",
+      "name": "Premium purchase does not grant Featured placement",
+      "ok": true,
+      "detail": "featured=False"
+    },
+    {
+      "group": "separation",
+      "name": "Featured purchase does not grant the Premium plan",
+      "ok": true,
+      "detail": "plan=free"
+    },
+    {
+      "group": "separation",
+      "name": "Premium purchase does not set Verified",
+      "ok": true,
+      "detail": "verified=False"
+    },
+    {
+      "group": "separation",
+      "name": "Featured purchase does not set Verified",
+      "ok": true,
+      "detail": "verified=False"
+    },
+    {
+      "group": "portal",
+      "name": "payer opens the portal for their own paid business",
+      "ok": true,
+      "detail": "http 200 {\"url\": \"https://billing.stripe.com/p/session/test_YWNjdF8xVTJKaXBERWk5TThJeVA3LF9WMlIxS1JIZWdma0NBb"
+    },
+    {
+      "group": "portal",
+      "name": "unrelated owner is denied the portal for another business",
+      "ok": true,
+      "detail": "http 403 {\"error\": \"not authorized for this business\"}"
+    },
+    {
+      "group": "portal",
+      "name": "anonymous caller is denied the portal",
+      "ok": true,
+      "detail": "http 401 {\"error\": \"Unauthorized\"}"
+    },
+    {
+      "group": "portal",
+      "name": "staff billing support path is available and audited",
+      "ok": true,
+      "detail": "http 200 {\"url\": \"https://billing.stripe.com/p/session/test_YWNjdF8xVTJKaXBERWk5TThJeVA3LF9WMlIxNmtET2l4bE04a"
+    },
+    {
+      "group": "portal",
+      "name": "unknown business id yields no portal session",
+      "ok": true,
+      "detail": "http 403 {\"error\": \"business not found\"}"
+    },
+    {
+      "group": "override",
+      "name": "staff grant applied to a Free listing",
+      "ok": true,
+      "detail": "http 200 {\"id\": \"19a5804e-7ff4-4d8e-b2f6-e6aa40562630\", \"business_id\": \"11111111-1111-4111-8111-000000000003\", \"feature_key\": \"analytics.trends\", \"va"
+    },
+    {
+      "group": "override",
+      "name": "override is visible on the Free listing",
+      "ok": true,
+      "detail": "granted=['analytics.trends']"
+    },
+    {
+      "group": "override",
+      "name": "override does not upgrade the effective plan",
+      "ok": true,
+      "detail": "plan=free"
+    },
+    {
+      "group": "override",
+      "name": "override survives an unrelated billing lapse",
+      "ok": true,
+      "detail": "granted=['analytics.trends']"
+    },
+    {
+      "group": "override",
+      "name": "paid business recovers its plan after the lapse",
+      "ok": true,
+      "detail": "plan=premium"
+    },
+    {
+      "group": "override",
+      "name": "test override revoked cleanly",
+      "ok": true,
+      "detail": "granted=[]"
+    },
+    {
+      "group": "reconcile",
+      "name": "reconciliation queue is readable by staff",
+      "ok": true,
+      "detail": "http 200 rows=1"
+    },
+    {
+      "group": "reconcile",
+      "name": "no unexplained reconciliation issues on verified subscriptions",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "reconcile",
+      "name": "failed webhook deliveries are surfaced as a drift risk",
+      "ok": true,
+      "detail": "webhook_sync_failed=1"
+    },
+    {
+      "group": "reconcile",
+      "name": "billing health snapshot available",
+      "ok": true,
+      "detail": "{\"sync_errors\": 3, \"payment_attention\": 0, \"complimentary_plans\": 0, \"commercial_overrides\": 0, \"reconciliation_issues\": 1, \"active_paid_businesses\": 2, \"cancellation_scheduled\": 0, \"prices_pending_pr"
+    },
+    {
+      "group": "provider",
+      "name": "provider reconciliation runs for staff",
+      "ok": true,
+      "detail": "http 200 {\"environment\": \"test\", \"provider_subscriptions\": 4, \"local_subscriptions\": 4, \"clean\": true, \"findings\": []}"
+    },
+    {
+      "group": "provider",
+      "name": "provider reconciliation is denied to non-staff",
+      "ok": true,
+      "detail": "http 403"
+    },
+    {
+      "group": "provider",
+      "name": "provider reconciliation is denied anonymously",
+      "ok": true,
+      "detail": "http 401"
+    },
+    {
+      "group": "provider",
+      "name": "provider and local billing state agree on verified subscriptions",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "provider",
+      "name": "detector covers the missing/stale local-record bug class",
+      "ok": true,
+      "detail": "provider=4 local=4"
+    }
+  ]
+}

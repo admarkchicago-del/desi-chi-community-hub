@@ -1,0 +1,26 @@
+# Identity implementation contract — V3
+
+Status: Prompt 1 authorized and completed as documentation/read-only baseline only. November 14, 2026 UTC.
+
+## Authority and preservation
+- Follow `MASTER_PLAN_V3.md`, not V1/V2 prototypes. Its supplied text is preserved intact; historical references are not current evidence.
+- Preserve one human Auth account, three customer workspace experiences, existing profile/domain IDs, canonical ownership, public discovery, moderation, billing, claims and native workflows.
+- Preserve root AGENTS.md, project knowledge, and the existing phase closeout protocol. No historical snapshot is transplanted.
+- Resolve live scoped capabilities and canonical record ownership at each protected boundary. A client role, cached hint, public actor or workspace selector never authorizes access.
+- No customer role-preview UI, simulated verification, fake production data, second AuthProvider, hardcoded sample accounts or invented success/counts.
+- Existing platform administration remains separate from customer membership; do not infer staff membership in organizations.
+
+## Environment and authorization
+- The current preview and published frontend share one managed Lovable Cloud backend. Unpublished frontend, Git branch, draft, CLI environment labels and an in-memory SQL harness do not prove integration isolation.
+- No production/shared-backend migration, deployment, invitations, messages, charges, account creation, storage writes, inventory changes, notification sending or telemetry activation is authorized by these prompts.
+- Mutations require an explicitly verified disposable isolated database, Auth, storage and function target. Prepare safe files in later separately authorized prompts when that target is unavailable; never describe unapplied work as deployed.
+- Prompt 1 creates only Markdown under docs/identity and reads source/catalog/safe aggregates/public Auth settings. It creates no SQL migration and does not execute Prompt 2.
+- Do not switch providers to bypass environment requirements. Require separate runtime targets, synthetic identities and storage, restricted callback origins, captured endpoint identities and demonstrably blocked outbound production access before integration tests.
+- Keep discovery collection and both Reel poster enforcement flags OFF. No rule/gate activation, publication or public eligibility changes.
+
+## Stage evidence and rollback
+After each stage report changed paths/migration IDs, target environment, tests actually run, results, skipped checks, configuration requirements, remaining gaps/dependencies/risks, recommended next scope and exclusions, acceptance tests, rollout/rollback conditions and whether proceeding is safe. Track implementation separately from verification in implementation-status.md.
+
+Record only safe metadata/aggregates; never customer records, credentials, tokens, signed URLs, MFA codes or message bodies. Local mocks/PGlite are not staging integration evidence. A grant is not a complete authorization proof: combine grants, policies, triggers and function bodies, then execute denial tests only on the isolated target.
+
+Prompt 1 rollback is a documentation-only revert of this commit, preserving unrelated work; no backend rollback is needed. Later authorization rollback must never restore obsolete submitter access or dormant browser ticket writes.

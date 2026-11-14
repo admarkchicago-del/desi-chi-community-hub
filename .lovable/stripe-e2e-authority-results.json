@@ -1,0 +1,162 @@
+{
+  "ran_at": "2026-08-09 02:02 UTC",
+  "passed": true,
+  "checks": [
+    {
+      "group": "A",
+      "name": "checkout on own business (A) clears authority (already subscribed)",
+      "ok": true,
+      "detail": "http 403 {\"error\": \"business already has an active premium subscription\"}"
+    },
+    {
+      "group": "A",
+      "name": "portal on own business (A) is allowed",
+      "ok": true,
+      "detail": "{\"url\": \"https://billing.stripe.com/p/session/test_YWNjdF8xVTJKaXBERWk5TThJeVA3LF9WMlF3ajhZaW9NNkUza25GSDRLQTVZRndsUVNJQ"
+    },
+    {
+      "group": "A",
+      "name": "checkout on owner B's business is denied",
+      "ok": true,
+      "detail": "http 403 {\"error\": \"not authorized for this business\"}"
+    },
+    {
+      "group": "A",
+      "name": "billing portal (cancel path) on owner B's business is denied",
+      "ok": true,
+      "detail": "http 403 {\"error\": \"not authorized for this business\"}"
+    },
+    {
+      "group": "A",
+      "name": "checkout with an unlisted plan code is denied",
+      "ok": true,
+      "detail": "http 400 {\"error\": \"Invalid plan\"}"
+    },
+    {
+      "group": "A",
+      "name": "checkout with an unsupported interval is denied",
+      "ok": true,
+      "detail": "http 400 {\"error\": \"Invalid interval\"}"
+    },
+    {
+      "group": "A",
+      "name": "direct call to billing_authorize_checkout is denied",
+      "ok": true,
+      "detail": "http 403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function billing_authorize_checkout\"}"
+    },
+    {
+      "group": "A",
+      "name": "direct call to billing_authorize_portal is denied",
+      "ok": true,
+      "detail": "http 403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function billing_authorize_portal\"}"
+    },
+    {
+      "group": "A",
+      "name": "direct call to billing_provision_business_plan is denied",
+      "ok": true,
+      "detail": "http 403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function billing_provision_business_plan\"}"
+    },
+    {
+      "group": "A",
+      "name": "staff-only failure simulator is denied for a non-staff owner",
+      "ok": true,
+      "detail": "http 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"not authorized\"}"
+    },
+    {
+      "group": "A",
+      "name": "staff-only simulator target list is denied for a non-staff owner",
+      "ok": true,
+      "detail": "http 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"not authorized\"}"
+    },
+    {
+      "group": "A",
+      "name": "owner B's subscription rows are not readable",
+      "ok": true,
+      "detail": "http 200 []"
+    },
+    {
+      "group": "B",
+      "name": "checkout on own business (B) is allowed",
+      "ok": true,
+      "detail": "http 200 {\"clientSecret\": \"cs_test_a1KrzIXT1kGbmJj2qWtrwEmglAWtzn4DEeXGNTrlslvB1PolHwf4c14TYz_secret_fidnandhYHdWcXxpYCc%2FJ2FgY2RwaXEnKSd2cXdsdWBEZm"
+    },
+    {
+      "group": "B",
+      "name": "portal on own business (B) is allowed",
+      "ok": true,
+      "detail": "{\"url\": \"https://billing.stripe.com/p/session/test_YWNjdF8xVTJKaXBERWk5TThJeVA3LF9WMlF3ZEdBRzNnazFpNXQxSzljcmU0UWZScmVUZ"
+    },
+    {
+      "group": "B",
+      "name": "checkout on owner A's business is denied",
+      "ok": true,
+      "detail": "http 403 {\"error\": \"not authorized for this business\"}"
+    },
+    {
+      "group": "B",
+      "name": "billing portal (cancel path) on owner A's business is denied",
+      "ok": true,
+      "detail": "http 403 {\"error\": \"not authorized for this business\"}"
+    },
+    {
+      "group": "B",
+      "name": "checkout with an unlisted plan code is denied",
+      "ok": true,
+      "detail": "http 400 {\"error\": \"Invalid plan\"}"
+    },
+    {
+      "group": "B",
+      "name": "checkout with an unsupported interval is denied",
+      "ok": true,
+      "detail": "http 400 {\"error\": \"Invalid interval\"}"
+    },
+    {
+      "group": "B",
+      "name": "direct call to billing_authorize_checkout is denied",
+      "ok": true,
+      "detail": "http 403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function billing_authorize_checkout\"}"
+    },
+    {
+      "group": "B",
+      "name": "direct call to billing_authorize_portal is denied",
+      "ok": true,
+      "detail": "http 403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function billing_authorize_portal\"}"
+    },
+    {
+      "group": "B",
+      "name": "direct call to billing_provision_business_plan is denied",
+      "ok": true,
+      "detail": "http 403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function billing_provision_business_plan\"}"
+    },
+    {
+      "group": "B",
+      "name": "staff-only failure simulator is denied for a non-staff owner",
+      "ok": true,
+      "detail": "http 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"not authorized\"}"
+    },
+    {
+      "group": "B",
+      "name": "staff-only simulator target list is denied for a non-staff owner",
+      "ok": true,
+      "detail": "http 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"not authorized\"}"
+    },
+    {
+      "group": "B",
+      "name": "owner A's subscription rows are not readable",
+      "ok": true,
+      "detail": "http 200 []"
+    },
+    {
+      "group": "anonymous",
+      "name": "checkout without a session is denied",
+      "ok": true,
+      "detail": "http 401 {\"error\": \"Unauthorized\"}"
+    },
+    {
+      "group": "anonymous",
+      "name": "billing portal without a session is denied",
+      "ok": true,
+      "detail": "http 401 {\"error\": \"Unauthorized\"}"
+    }
+  ]
+}

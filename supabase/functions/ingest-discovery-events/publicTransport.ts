@@ -1,0 +1,2 @@
+/** Browser-shipped project public transport key; grants no user identity or collection rights. */
+export const PROJECT_PUBLIC_TRANSPORT_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjaW1kendxZ3BrcmZleHV0bW9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0MjUzMjksImV4cCI6MjA5NjAwMTMyOX0.qYKMKstC2jHjs5txedKrafjmq0S4j_co0zjMbm4yr7s';

@@ -1,0 +1,41 @@
+import {describe,it,expect,vi,afterEach} from 'vitest';
+import {render,fireEvent,screen,cleanup,waitFor} from '@testing-library/react';
+import {MEDIA_MODULES,mediaPolicy,effectiveChoice,currentJob,safeLegacyUrl,VARIANTS} from '@/lib/media/policy';
+import {assetReference,assetId} from '@/lib/media/client';
+import MediaUploadField from '@/components/media/MediaUploadField';
+import ResolvedMedia from '@/components/media/ResolvedMedia';
+import useDocumentMeta from '@/lib/seo/useDocumentMeta';
+vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:vi.fn()},rpc:vi.fn()}}));
+const upload=vi.hoisted(()=>vi.fn());
+const removeReplacement=vi.hoisted(()=>vi.fn().mockResolvedValue(true));
+vi.mock('@/lib/media/client',async(importOriginal)=>({...await importOriginal<Record<string,unknown>>(),uploadMedia:upload,removeMediaAsset:removeReplacement,previewAsset:vi.fn().mockResolvedValue('https://example.com/private.png')}));
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+describe('shared media policy',()=>{
+ it.each(MEDIA_MODULES)('%s never permits generative alteration',module=>expect(mediaPolicy(module,'cover').generative).toBe(false));
+ it('logos always contain transparent lettering',()=>expect(effectiveChoice('directory','logo',{mode:'crop',x:0,y:0},1)).toEqual({mode:'contain',x:.5,y:.5}));
+ it.each(['events','deals'] as const)('%s protects full poster/price text',module=>expect(effectiveChoice(module,'poster',null,.99,[{x:0,y:0,width:1,height:1}]).mode).toBe('contain'));
+ it('manual crop overrides high-confidence AI',()=>expect(effectiveChoice('news','cover',{mode:'crop',x:.2,y:.8},.99)).toEqual({mode:'crop',x:.2,y:.8}));
+ it('low confidence and multiple important regions contain',()=>{expect(effectiveChoice('marketplace','primary',null,.5).mode).toBe('contain');expect(effectiveChoice('news','cover',null,.99,[{x:0,y:0,width:.3,height:.3},{x:.7,y:.7,width:.3,height:.3}]).mode).toBe('contain');});
+ it('late jobs cannot resurrect removal or overwrite a newer version',()=>{expect(currentJob(1,2,false)).toBe(false);expect(currentJob(2,2,true)).toBe(false);expect(currentJob(2,2,false)).toBe(true);});
+ it('stable IDs and legacy URLs remain compatible',()=>{const id='10000000-0000-0000-0000-000000000001';expect(assetId(assetReference(id))).toBe(id);expect(safeLegacyUrl('https://example.com/old.jpg')).toBe('https://example.com/old.jpg');expect(safeLegacyUrl('javascript:alert(1)')).toBeNull();expect(VARIANTS.social_share).toEqual([1200,630]);});
+});
+it('retry keeps form value and selected file after upload failure',async()=>{vi.stubGlobal('URL',Object.assign(URL,{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}}));upload.mockRejectedValueOnce(new Error('Network unavailable')).mockResolvedValueOnce({id:'10000000-0000-0000-0000-000000000001',version:1,reference:'media-asset:10000000-0000-0000-0000-000000000001',width:200,height:300,preview:'https://example.com/test.png'});const change=vi.fn();render(<MediaUploadField label="Upload cover photo" module="directory" role="cover" value="https://example.com/old.jpg" onChange={change}/>);const file=new File(['png'],'portrait.png',{type:'image/png'});fireEvent.change(screen.getByLabelText('Upload cover photo'),{target:{files:[file]}});await screen.findByRole('alert');expect(change).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Retry upload'}));await waitFor(()=>expect(change).toHaveBeenCalledTimes(1));expect(screen.getByText(/Low resolution/)).toBeInTheDocument();});
+it('image failure resets when the asset changes',()=>{const {rerender}=render(<ResolvedMedia src="https://example.com/one.jpg" alt="One"/>);fireEvent.error(screen.getByRole('img'));expect(screen.getByRole('img').getAttribute('src')).not.toContain('one.jpg');rerender(<ResolvedMedia src="https://example.com/two.jpg" alt="Two"/>);expect(screen.getByRole('img',{name:'Two'}).getAttribute('src')).toBe('https://example.com/two.jpg');});
+it('canceling a Directory replacement never clears the existing listing slot',async()=>{
+  const next={id:'10000000-0000-0000-0000-000000000001',version:1,reference:'media-asset:10000000-0000-0000-0000-000000000001',width:1200,height:630,preview:'https://example.com/private.png'};
+  upload.mockResolvedValueOnce(next);const change=vi.fn(),removed=vi.fn();
+  render(<MediaUploadField label="Replacement logo" module="directory" role="logo" value="https://example.com/approved.png" onChange={change} onReplacementRemoved={removed}/>);
+  fireEvent.change(screen.getByLabelText('Replacement logo'),{target:{files:[new File(['png'],'logo.png',{type:'image/png'})]}});
+  await waitFor(()=>expect(change).toHaveBeenCalledWith(next.reference));
+  fireEvent.click(screen.getByRole('button',{name:'Cancel replacement'}));
+  await waitFor(()=>expect(removed).toHaveBeenCalledTimes(1));
+  expect(change).toHaveBeenCalledTimes(1);expect(change).not.toHaveBeenCalledWith('');
+  expect(removeReplacement).toHaveBeenCalledWith(expect.objectContaining({id:next.id,version:1}));
+});
+function Head({image}:{image?:string}){useDocumentMeta({title:'Synthetic',canonicalPath:'/synthetic',image});return null;}
+it('metadata resets after client navigation and rejects signed share URLs',()=>{const {rerender}=render(<Head image="https://example.com/one.jpg"/>);expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://example.com/one.jpg');rerender(<Head/>);expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://desiheraldusa.lovable.app/desiherald-share.jpg');rerender(<Head image="https://example.com/object/sign/a?token=secret"/>);expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toContain('desiherald-share.jpg');});
+import {REPRESENTATIVE_ROLES} from '@/lib/media/policy';
+it.each([['directory',['logo','cover']],['marketplace',['primary']],['news',['cover']],['reels',['poster']],['tv',['thumbnail']],['events',['poster']],['jobs',['logo']],['deals',['cover']]] as const)('maps %s to its real representative role', (module,roles)=>expect(REPRESENTATIVE_ROLES[module]).toEqual(roles));
+it('versioned control refuses WebP before uploading',async()=>{render(<MediaUploadField label="PNG JPEG only" module="news" role="cover" onChange={()=>{}}/>);fireEvent.change(screen.getByLabelText('PNG JPEG only'),{target:{files:[new File(['webp'],'x.webp',{type:'image/webp'})]}});await screen.findByRole('alert');expect(upload).not.toHaveBeenCalled();expect(screen.getByLabelText('PNG JPEG only')).toHaveAttribute('accept','image/png,image/jpeg');});
+import {imageDimensions} from '../../supabase/functions/media-director/dimensions';
+it('rejects oversized dimensions before allocating pixels',()=>{const bytes=new Uint8Array(24);const view=new DataView(bytes.buffer);view.setUint32(16,12001);view.setUint32(20,10);expect(()=>imageDimensions(bytes,'image/png')).toThrow('safe processing');view.setUint32(16,600);view.setUint32(20,400);expect(imageDimensions(bytes,'image/png')).toEqual({width:600,height:400});});
