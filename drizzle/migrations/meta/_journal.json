@@ -22,6 +22,13 @@
       "when": 1794697901258,
       "tag": "0002_m0_organizer_writes_rpc_only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794699428352,
+      "tag": "0003_event_series_public_read_active_organizers",
+      "breakpoints": true
     }
   ]
 }
