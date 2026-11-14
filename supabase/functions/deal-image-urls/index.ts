@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 /**
  * DesiHerald Deals — D4.2 signed image URL broker.
  *

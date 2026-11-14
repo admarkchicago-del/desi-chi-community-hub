@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 import {createClient} from 'npm:@supabase/supabase-js@2';
 import {corsHeaders} from 'npm:@supabase/supabase-js@2/cors';
 import {Image} from 'https://deno.land/x/imagescript@1.3.0/mod.ts';

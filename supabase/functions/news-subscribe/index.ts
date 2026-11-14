@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 // DesiHerald News — public newsletter signup.
 //
 // The browser never receives a verification token: this function calls the

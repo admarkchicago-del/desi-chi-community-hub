@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 // Admin-only geocoding for directory listings.
 // Uses the real address stored on the business record — never invents coordinates.
 import { createClient } from "npm:@supabase/supabase-js@2";

@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient, verifyWebhook, billingEnvironment } from "../_shared/stripe.ts";
 

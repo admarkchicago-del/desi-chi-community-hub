@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 // TEMPORARY QA utility — inspects and cancels test-mode Stripe subscriptions
 // for a QA business so orphaned money paths can be cleaned up and the
 // cancellation lifecycle can be exercised. Deleted after the D8 run.

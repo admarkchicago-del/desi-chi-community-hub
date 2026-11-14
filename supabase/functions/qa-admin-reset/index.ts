@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 // TEMPORARY QA utility — resets test-mode QA account passwords so the
 // automated Stripe E2E runners can sign in. Deleted after the D8 run.
 import { createClient } from "npm:@supabase/supabase-js@2";

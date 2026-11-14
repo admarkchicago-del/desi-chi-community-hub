@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 // DesiHerald News — server-side newsletter delivery worker.
 //
 // Runs three jobs, all server-authoritative:

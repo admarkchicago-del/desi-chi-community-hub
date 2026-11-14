@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 /**
  * DesiHeraldTV — provider metadata enrichment (DTV2).
  *

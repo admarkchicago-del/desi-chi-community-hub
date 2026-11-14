@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 /**
  * QA utility — removes orphaned objects from the private `deal-media` bucket.
  *

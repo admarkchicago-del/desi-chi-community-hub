@@ -1,3 +1,4 @@
+import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 // Temporary QA harness for D9: proves Featured inventory cannot be oversold.
 //
 // Sets a City x Category market to exactly ONE remaining position, fires two
