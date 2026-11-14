@@ -1,3 +1,4 @@
+import { externalEmbedsDisabled } from "@/lib/staging/environment"; // STAGING-ONLY hunk
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Globe, MapPin, Phone } from "lucide-react";
@@ -103,7 +104,8 @@ const VenueDetail = () => {
           <div className="lg:col-span-2 space-y-6">
             {venue.description && <p className="text-base text-foreground/85 leading-relaxed">{venue.description}</p>}
             <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-border/50">
-              <iframe src={mapUrl} width="100%" height="100%" style={{ border: 0 }} loading="lazy" title={venue.name} />
+              {externalEmbedsDisabled() ? <div className="flex h-full items-center justify-center bg-muted text-sm text-muted-foreground">Map disabled in staging</div> : (
+              <iframe src={mapUrl} width="100%" height="100%" style={{ border: 0 }} loading="lazy" title={venue.name} />)}
             </div>
           </div>
           <aside className="rounded-2xl bg-card border border-border/60 p-5 space-y-3 h-fit">

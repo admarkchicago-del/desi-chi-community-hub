@@ -106,9 +106,14 @@ BEGIN
       RAISE EXCEPTION USING ERRCODE = 'XX999', MESSAGE = got;  -- isolate side effects
     EXCEPTION
       WHEN SQLSTATE 'XX999' THEN got := SQLERRM;
-      WHEN OTHERS THEN got := 'deny:' || SQLSTATE;
+      WHEN OTHERS THEN
+        -- Only 42501 (ACL/dormant guard) or the staff RPC message 'Not authorized' (P0001) count as denials; syntax, constraint and other errors are recorded as err: and FAIL.
+        IF SQLSTATE = '42501' THEN got := 'deny:42501';
+        ELSIF SQLSTATE = 'P0001' AND SQLERRM = 'Not authorized' THEN got := 'deny:authz';
+        ELSE got := 'err:' || SQLSTATE || ':' || left(SQLERRM, 120); END IF;
     END;
-    IF (t->>'e' = 'deny' AND got LIKE 'deny:%') OR got = t->>'e' THEN pass := pass + 1; report := report || 'PASS ';
+    -- 'deny' accepts only 42501 or the known authorization P0001 messages; 'deny:42501' requires the ACL code.
+    IF (t->>'e' = 'deny' AND got IN ('deny:42501','deny:authz')) OR got = t->>'e' THEN pass := pass + 1; report := report || 'PASS ';
     ELSE fail := fail + 1; report := report || 'FAIL '; END IF;
     report := report || (t->>'lbl') || ' | ' || (t->>'k') || ' | expect ' || (t->>'e') || ' got ' || got || E'\n';
   END LOOP;

@@ -1,6 +1,6 @@
 // STAGING-ONLY transport guard. Imported first in main.tsx so it runs before any
 // client, analytics or provider code. Strip from any portable patch.
-import { blockedTargetReason, configuredBackendError } from "./environment";
+import { blockedTargetReason, configuredBackendError, stagingCsp } from "./environment";
 
 const configError = configuredBackendError();
 if (configError) {
@@ -9,12 +9,17 @@ if (configError) {
 }
 
 if (typeof window !== "undefined") {
+  const meta = document.createElement("meta");
+  meta.httpEquiv = "Content-Security-Policy";
+  meta.content = stagingCsp(location.origin);
+  document.head.prepend(meta);
   const origFetch = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const reason = blockedTargetReason(url, location.href);
     if (reason) return Promise.reject(new TypeError(`[staging] ${reason}`));
-    return origFetch(input, init);
+    // Cross-origin redirects must not escape the allowlist.
+    return origFetch(input, { ...init, redirect: "error" });
   };
   const origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {

@@ -1,0 +1,84 @@
+# Browser request log 2026-11-14 23:3x UTC, signed-out, headless Chromium at localhost:8080 (staging CSP + allowlist active)
+# Synthetic published event m0-browser-published inserted then deleted (cleanup verified: 0 m0-* events/organizers).
+{
+ "/events": {
+  "external": [
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/cities",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/events_facets",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/events_search",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/media_public_asset_v1"
+  ],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": [],
+  "listed": 3
+ },
+ "/events/m0-browser-published": {
+  "external": [
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/cities",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/events",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/increment_event_view",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/media_public_asset_v1",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/media_public_variant_v1",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/reels_for_entity"
+  ],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": [],
+  "register_links": 0,
+  "map_placeholder": 1,
+  "iframes": 0
+ },
+ "/directory": {
+  "external": [
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/cities",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/directory_category_counts",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/directory_city_counts",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/rpc/search_businesses",
+   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud/rest/v1/states"
+  ],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": []
+ },
+ "/dashboard": {
+  "external": [],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": []
+ },
+ "/events/m0-browser-published/confirmation/e0000000-0000-4000-8000-000000000001": {
+  "external": [],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": [],
+  "sentinel": false
+ },
+ "/organizer/events/c0000000-0000-4000-8000-0000000000e1/checkin": {
+  "external": [],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": [],
+  "sentinel": false
+ },
+ "/organizer/events/c0000000-0000-4000-8000-0000000000e1/attendees": {
+  "external": [],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": [],
+  "sentinel": false
+ },
+ "/organizer/events/c0000000-0000-4000-8000-0000000000e1/reports": {
+  "external": [],
+  "bad": [],
+  "dormant": [],
+  "cspmsgs": [],
+  "sentinel": false
+ }
+}
+
+## /events/m0-browser-published/tickets registration link (inspected, not followed; captured before fixture deletion)
+count 1
+href https://example.invalid/register target _blank rel noreferrer noopener
+example.invalid requests []
+non-local non-backend []

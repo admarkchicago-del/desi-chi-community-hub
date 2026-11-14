@@ -1,3 +1,4 @@
+import { externalEmbedsDisabled } from "@/lib/staging/environment"; // STAGING-ONLY hunk
 import { useEffect, useRef } from "react";
 
 declare global {
@@ -15,6 +16,7 @@ function loadGoogleMaps(): Promise<void> {
 
   const key = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY;
   const channel = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID;
+  if (externalEmbedsDisabled()) return Promise.reject(new Error("Maps disabled in staging"));
   if (!key) return Promise.reject(new Error("Google Maps key missing"));
 
   window.__lovable_gmaps_loading = new Promise<void>((resolve, reject) => {
@@ -144,6 +146,13 @@ export default function BusinessMap({
     }
   };
 
+  if (externalEmbedsDisabled()) {
+    return (
+      <div style={{ height }} className="flex w-full items-center justify-center rounded-2xl border border-border/60 bg-muted/40 text-sm text-muted-foreground" aria-label="Business locations map">
+        Map disabled in staging
+      </div>
+    );
+  }
   return (
     <div
       ref={containerRef}

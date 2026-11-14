@@ -1,3 +1,4 @@
+import { externalEmbedsDisabled } from "@/lib/staging/environment"; // STAGING-ONLY hunk
 import ResolvedMedia from "@/components/media/ResolvedMedia";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -269,6 +270,7 @@ const EventDetail = () => {
                   {event.address ? ` — ${event.address}` : ""}
                 </p>
                 <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-border/50">
+                  {externalEmbedsDisabled() ? <div className="flex h-full items-center justify-center bg-muted text-sm text-muted-foreground">Map disabled in staging</div> : (
                   <iframe
                     src={mapUrl}
                     width="100%"
@@ -277,7 +279,7 @@ const EventDetail = () => {
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                     title={`Map of ${event.location}`}
-                  />
+                  />)}
                 </div>
               </div>
             )}

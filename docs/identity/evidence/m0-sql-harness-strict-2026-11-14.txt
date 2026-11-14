@@ -1,0 +1,121 @@
+# Strict rerun 2026-11-14 23:25 UTC: deny = 42501 or P0001 'Not authorized' only; other errors -> err:/FAIL
+M0_HARNESS pass=116 fail=0 
+PASS anon | orders insert | expect deny got deny:42501
+PASS anon | orders update | expect deny got deny:42501
+PASS anon | orders delete | expect deny got deny:42501
+PASS anon | orders upsert | expect deny got deny:42501
+PASS anon | tickets insert | expect deny got deny:42501
+PASS anon | tickets update | expect deny got deny:42501
+PASS anon | tickets delete | expect deny got deny:42501
+PASS anon | tickets upsert | expect deny got deny:42501
+PASS anon | tiers insert | expect deny got deny:42501
+PASS anon | tiers update | expect deny got deny:42501
+PASS anon | tiers delete | expect deny got deny:42501
+PASS anon | tiers upsert | expect deny got deny:42501
+PASS anon | rpc increment_tier_sold | expect deny got deny:42501
+PASS anon | rpc lookup_ticket_by_code | expect deny got deny:42501
+PASS anon | organizer note select | expect deny got deny:42501
+PASS anon | organizer * select | expect deny got deny:42501
+PASS anon | organizer private cols | expect deny got deny:42501
+PASS anon | organizer self-verify direct | expect deny got deny:42501
+PASS auth-null-uid | orders insert | expect deny got deny:42501
+PASS auth-null-uid | orders update | expect deny got deny:42501
+PASS auth-null-uid | orders delete | expect deny got deny:42501
+PASS auth-null-uid | orders upsert | expect deny got deny:42501
+PASS auth-null-uid | tickets insert | expect deny got deny:42501
+PASS auth-null-uid | tickets update | expect deny got deny:42501
+PASS auth-null-uid | tickets delete | expect deny got deny:42501
+PASS auth-null-uid | tickets upsert | expect deny got deny:42501
+PASS auth-null-uid | tiers insert | expect deny got deny:42501
+PASS auth-null-uid | tiers update | expect deny got deny:42501
+PASS auth-null-uid | tiers delete | expect deny got deny:42501
+PASS auth-null-uid | tiers upsert | expect deny got deny:42501
+PASS auth-null-uid | rpc increment_tier_sold | expect deny got deny:42501
+PASS auth-null-uid | rpc lookup_ticket_by_code | expect deny got deny:42501
+PASS auth-null-uid | organizer note select | expect deny got deny:42501
+PASS auth-null-uid | organizer * select | expect deny got deny:42501
+PASS auth-null-uid | organizer private cols | expect deny got deny:42501
+PASS auth-null-uid | organizer self-verify direct | expect deny got deny:42501
+PASS member | orders insert | expect deny got deny:42501
+PASS member | orders update | expect deny got deny:42501
+PASS member | orders delete | expect deny got deny:42501
+PASS member | orders upsert | expect deny got deny:42501
+PASS member | tickets insert | expect deny got deny:42501
+PASS member | tickets update | expect deny got deny:42501
+PASS member | tickets delete | expect deny got deny:42501
+PASS member | tickets upsert | expect deny got deny:42501
+PASS member | tiers insert | expect deny got deny:42501
+PASS member | tiers update | expect deny got deny:42501
+PASS member | tiers delete | expect deny got deny:42501
+PASS member | tiers upsert | expect deny got deny:42501
+PASS member | rpc increment_tier_sold | expect deny got deny:42501
+PASS member | rpc lookup_ticket_by_code | expect deny got deny:42501
+PASS member | organizer note select | expect deny got deny:42501
+PASS member | organizer * select | expect deny got deny:42501
+PASS member | organizer private cols | expect deny got deny:42501
+PASS member | organizer self-verify direct | expect deny got deny:42501
+PASS organizer | orders insert | expect deny got deny:42501
+PASS organizer | orders update | expect deny got deny:42501
+PASS organizer | orders delete | expect deny got deny:42501
+PASS organizer | orders upsert | expect deny got deny:42501
+PASS organizer | tickets insert | expect deny got deny:42501
+PASS organizer | tickets update | expect deny got deny:42501
+PASS organizer | tickets delete | expect deny got deny:42501
+PASS organizer | tickets upsert | expect deny got deny:42501
+PASS organizer | tiers insert | expect deny got deny:42501
+PASS organizer | tiers update | expect deny got deny:42501
+PASS organizer | tiers delete | expect deny got deny:42501
+PASS organizer | tiers upsert | expect deny got deny:42501
+PASS organizer | rpc increment_tier_sold | expect deny got deny:42501
+PASS organizer | rpc lookup_ticket_by_code | expect deny got deny:42501
+PASS organizer | organizer note select | expect deny got deny:42501
+PASS organizer | organizer * select | expect deny got deny:42501
+PASS organizer | organizer private cols | expect deny got deny:42501
+PASS organizer | organizer self-verify direct | expect deny got deny:42501
+PASS admin | orders insert | expect deny got deny:42501
+PASS admin | orders update | expect deny got deny:42501
+PASS admin | orders delete | expect deny got deny:42501
+PASS admin | orders upsert | expect deny got deny:42501
+PASS admin | tickets insert | expect deny got deny:42501
+PASS admin | tickets update | expect deny got deny:42501
+PASS admin | tickets delete | expect deny got deny:42501
+PASS admin | tickets upsert | expect deny got deny:42501
+PASS admin | tiers insert | expect deny got deny:42501
+PASS admin | tiers update | expect deny got deny:42501
+PASS admin | tiers delete | expect deny got deny:42501
+PASS admin | tiers upsert | expect deny got deny:42501
+PASS admin | rpc increment_tier_sold | expect deny got deny:42501
+PASS admin | rpc lookup_ticket_by_code | expect deny got deny:42501
+PASS admin | organizer note select | expect deny got deny:42501
+PASS admin | organizer * select | expect deny got deny:42501
+PASS admin | organizer private cols | expect deny got deny:42501
+PASS admin | organizer self-verify direct | expect deny got deny:42501
+PASS anon | orders select | expect deny got deny:42501
+PASS member | orders select (own buyer) | expect count:0 got count:0
+PASS member | tickets select (own buyer) | expect count:0 got count:0
+PASS organizer | orders select | expect count:0 got count:0
+PASS organizer | tickets select | expect count:0 got count:0
+PASS admin | orders select (admin policy) | expect count:1 got count:1
+PASS service | tickets select | expect count:1 got count:1
+PASS service | tiers insert | expect ok got ok
+PASS service | rpc increment_tier_sold | expect ok got ok
+PASS service | rpc lookup_ticket_by_code | expect count:1 got count:1
+PASS anon | public tier visible | expect count:1 got count:1
+PASS anon | active organizer safe projection | expect count:1 got count:1
+PASS anon | inactive organizer hidden | expect count:0 got count:0
+PASS anon | public organizer RPC | expect count:1 got count:1
+PASS anon | published event + external link | expect count:1 got count:1
+PASS anon | draft event hidden | expect count:0 got count:0
+PASS anon | event join safe organizer cols | expect count:1 got count:1
+PASS organizer | owner RPC profile edit | expect ok got ok
+PASS organizer | owner my_organizers RPC | expect count:1 got count:1
+PASS organizer | owner direct profile update (RPC-only) | expect deny got deny:42501
+PASS organizer | owner self-verify RPC | expect deny got deny:authz
+PASS member | member staff verification RPC | expect deny got deny:authz
+PASS anon | anon staff verification RPC | expect deny got deny:42501
+PASS admin | staff verification RPC | expect ok got ok
+PASS admin | staff organizer pipeline | expect count:2 got count:2
+PASS member | member organizer pipeline | expect deny got deny:authz
+
+CONTEXT:  PL/pgSQL function inline_code_block line 108 at RAISE
+

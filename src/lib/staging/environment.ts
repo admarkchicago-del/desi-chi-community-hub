@@ -2,8 +2,6 @@
 export const STAGING_BACKEND_REF = "aixgvkpakcwjudcrofxb";
 export const STAGING_BACKEND_ORIGIN = "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud";
 export const FORBIDDEN_BACKEND_REFS = ["bcimdzwqgpkrfexutmoo"];
-// Backend/telemetry families that must never be reached except the approved origin.
-const GUARDED_HOST_SUFFIXES = [".supabase.co", ".supabase.in", ".lovable.cloud", "google-analytics.com", "googletagmanager.com", "posthog.com", "sentry.io", "js.stripe.com", "api.stripe.com"];
 
 export const isStagingCopy = () => import.meta.env.VITE_SUPABASE_PROJECT_ID === STAGING_BACKEND_REF;
 
@@ -16,13 +14,39 @@ export function configuredBackendError(url = import.meta.env.VITE_SUPABASE_URL, 
   return null;
 }
 
-/** Returns a reason when a request target is not allowed in staging, else null. */
+/** Exact allowlist: only the page's own origin and the approved staging backend. */
 export function blockedTargetReason(target: string, base = "http://localhost"): string | null {
   let u: URL;
-  try { u = new URL(target, base); } catch { return null; }
+  try { u = new URL(target, base); } catch { return "unparseable target"; }
+  if (u.protocol === "data:" || u.protocol === "blob:") return null;
   if (FORBIDDEN_BACKEND_REFS.some((r) => u.href.includes(r))) return "forbidden source backend";
-  if (u.origin === STAGING_BACKEND_ORIGIN) return null;
-  const host = u.hostname;
-  if (GUARDED_HOST_SUFFIXES.some((s) => host === s.replace(/^\./, "") || host.endsWith(s))) return `blocked staging egress: ${host}`;
-  return null;
+  if (u.username || u.password) return "target has userinfo";
+  const pageOrigin = new URL(base).origin;
+  const origin = u.origin.replace(/^ws(s?):/, "http$1:");
+  if (origin === STAGING_BACKEND_ORIGIN || origin === pageOrigin) return null;
+  return `blocked staging egress: ${u.host}`;
 }
+
+/** Early staging-only CSP (meta delivery; frame-ancestors/report-uri unsupported). */
+export function stagingCsp(pageOrigin: string): string {
+  const ws = pageOrigin.replace(/^http/, "ws");
+  const be = STAGING_BACKEND_ORIGIN;
+  return [
+    "default-src 'self'",
+    // Vite dev preview needs inline/eval module bootstrapping (narrow documented exception).
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: ${be}`,
+    `media-src 'self' blob: ${be}`,
+    "font-src 'self' data:",
+    `connect-src 'self' ${ws} ${be} ${be.replace(/^https/, "wss")}`,
+    "frame-src 'none'",
+    "object-src 'none'",
+    "form-action 'self'",
+    "base-uri 'self'",
+    "worker-src 'self' blob:",
+  ].join("; ");
+}
+
+/** True in this staging copy: Maps/video/third-party embeds are replaced by placeholders. */
+export const externalEmbedsDisabled = () => isStagingCopy();
