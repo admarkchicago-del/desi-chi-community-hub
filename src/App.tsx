@@ -32,6 +32,8 @@ const AccountSavesBoot = () => {useAccountSavesBoot(); return null;};
 import { UserLocationProvider } from "@/hooks/useUserLocation";
 import LocationRedirect from "@/components/layout/LocationRedirect";
 import PublicSiteScale from "@/components/layout/PublicSiteScale";
+import DormantTicketingGate from "@/components/events/DormantTicketingGate";
+import StagingBanner from "@/components/layout/StagingBanner";
 import Index from "./pages/Index.tsx";
 const Directory = lazy(() => import("./pages/Directory.tsx"));
 const DirectoryCategory = lazy(() => import("./pages/DirectoryCategory.tsx"));
@@ -118,10 +120,6 @@ const PostClassified = lazy(() => import("./pages/PostClassified.tsx"));
 const DashboardListingEdit = lazy(() => import("./pages/dashboard/DashboardListingEdit.tsx"));
 
 const EventTickets = lazy(() => import("./pages/EventTickets.tsx"));
-const EventConfirmation = lazy(() => import("./pages/EventConfirmation.tsx"));
-const OrganizerCheckin = lazy(() => import("./pages/OrganizerCheckin.tsx"));
-const OrganizerAttendees = lazy(() => import("./pages/OrganizerAttendees.tsx"));
-const OrganizerReports = lazy(() => import("./pages/OrganizerReports.tsx"));
 
 import AdminRoute from "./components/admin/AdminRoute";
 const AdminEventsImports = lazy(() => import("./pages/AdminEventsImports.tsx"));
@@ -206,6 +204,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <StagingBanner />
         <ScrollToTop />
         <SearchEventsSyncBoot />
         <DiscoveryPageView />
@@ -267,10 +266,10 @@ const App = () => (
             <Route path="/events/in/:citySlug" element={<EventsCityPage />} />
             <Route path="/events/:slug" element={<EventDetail />} />
             <Route path="/events/:slug/tickets" element={<EventTickets />} />
-            <Route path="/events/:slug/confirmation/:orderId" element={<EventConfirmation />} />
-            <Route path="/organizer/events/:id/checkin" element={<OrganizerCheckin />} />
-            <Route path="/organizer/events/:id/attendees" element={<OrganizerAttendees />} />
-            <Route path="/organizer/events/:id/reports" element={<OrganizerReports />} />
+            <Route path="/events/:slug/confirmation/:orderId" element={<DormantTicketingGate />} />
+            <Route path="/organizer/events/:id/checkin" element={<DormantTicketingGate />} />
+            <Route path="/organizer/events/:id/attendees" element={<DormantTicketingGate />} />
+            <Route path="/organizer/events/:id/reports" element={<DormantTicketingGate />} />
             <Route
               path="/admin/events/imports"
               element={

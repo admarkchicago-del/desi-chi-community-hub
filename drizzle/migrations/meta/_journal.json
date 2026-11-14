@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794697476411,
+      "tag": "0000_m0_events_ticketing_and_organizer_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794697488284,
+      "tag": "0001_staging_only_neutralize_email_queue_http",
+      "breakpoints": true
+    }
+  ]
 }

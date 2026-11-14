@@ -5,7 +5,7 @@ Baseline timestamp: 2026-11-14 UTC. Authority: MASTER_PLAN_V3.md. Source baselin
 | Step | Implementation | Verification | Target / blocker |
 | --- | --- | --- | --- |
 | 1 | Completed: documentation/read-only baseline | Source/catalog/aggregates/public Auth-settings read; documentation checks only | Shared live backend identified; actual integration isolation unavailable |
-| 2 | Not started; no migration authored/applied | Not run | Await explicit Prompt 2 and verified isolated target |
+| 2 | Applied on staging aixgvkpakcwjudcrofxb: migration 0000 (portable M0) + 0001 (staging-only email neutralization); four legacy ticket routes gated | Real anon REST probes denied (orders/tickets/tiers INSERT/upsert/UPDATE/DELETE, RPC increment/lookup/verify, organizer note/\*); public organizer/tier/events projections 200; gated routes 0 ticket requests; authenticated/admin sessions NOT executed | Synthetic member/organizer/admin sessions need approval; published-event/external-link flow unverified (no fixture) |
 | 3–13 | Not started | Not run | Prior-stage exits, real assurance, scope engine and native integration |
 | 14–16 | Deferred optional releases | Not run | Separate admission/payment/ranking approval; no activation |
 
@@ -26,3 +26,11 @@ Connected baseline: 190 public tables/767 functions; businesses 18; organizers 1
 Safe next scope: separately authorize bounded Prompt 2 preparation plus isolated-target setup/verification. Exclude shared-backend application, production/Edge deployment, native admissions/payment/signals activation, UI workspace refactor, real notifications and data backfill until their explicit stage and environment gates pass.
 
 Acceptance/rollback: see dependencies-and-test-plan.md. Baseline is complete with explicit configuration gaps; NOT safe to apply next-stage mutations on the shared backend. No stage is auto-activated. Documentation rollback only; no backend rollback needed.
+
+## Prompt 2 closeout (2026-11-14 UTC)
+Before: anon+authenticated had INSERT/UPDATE/DELETE on tiers/orders/tickets; guest INSERT policies on orders/tickets; organizer UPDATE on orders/tickets and ALL on tiers; dormant guard skipped null auth.uid() and covered tickets INSERT only (others INSERT/UPDATE), never DELETE; increment_tier_sold/lookup_ticket_by_code executable by authenticated without checks; organizer verification_note/verified_by/invited_by selectable by anon/authenticated; owners could UPDATE verified/verification_state/is_active/verification_note.
+After (0000): dropped guest/authenticated insert, organizer read/update/manage and buyer read policies; revoked all browser writes and anon order/ticket SELECT (authenticated SELECT remains admin-policy-only for central-admin revenue dashboards); guard is role-based (service_role/postgres only) on INSERT/UPDATE/DELETE for all three; both RPCs service-only; verification RPC authenticated-only (staff check retained); organizer column SELECT excludes email, phone, verification_note, verified_by, invited_by; owner INSERT/UPDATE limited to profile fields.
+Frontend: confirmation, check-in, attendees and reports routes render a static gate; the pages are no longer imported.
+Untested: real authenticated member/organizer/admin probes; admin organizer review UI; event detail with external registration (no synthetic event); Edge deployment inventory; Auth hosted settings. Billing providers deliberately absent; no payment test claimed.
+Rollback: revert frontend commit; database rollback must NOT restore guest/browser write policies or grants — only restore organizer column grants if a reviewed consumer breaks, never verification_note to anon.
+Readiness: Prompt 3 is NOT safe to start until authenticated probes run with synthetic sessions. Not published; source untouched.

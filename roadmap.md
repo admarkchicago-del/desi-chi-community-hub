@@ -69,3 +69,10 @@
 - [x] 42 focused / 619 full isolated tests and 2 intercepted desktop/mobile flows; unchanged connected snapshots.
 - [x] Closeout recorded; no Edge deployment, website publication or backfill.
 - [ ] Shared Edge permission/audit hardening and private processed previews: require separate shared-service authorization. Poster backfill and gate activation require separate approval.
+
+# Identity staging + Prompt 2
+- [x] Isolation audit, preflight, staging indicator, email HTTP neutralization
+- [x] M0 Events hardening applied on staging; anon probes pass
+- [ ] Authenticated member/organizer/admin probes — blocked: test-user approval
+- [ ] Secret value updates (QA_*, YOUTUBE_*) — needs user via Project Settings → Secrets
+- [ ] Maps connection link / managed email — intentionally skipped under staging boundary
