@@ -40,4 +40,5 @@
 - Reel posters use owner/staff-scoped SQL state and separate immutable provenance, shared upload/attach, and default-off transition gates; public selectors and existing Edge authorization remain unchanged to preserve staged shared-backend compatibility.
 - Dormant native ticketing (tiers/orders/tickets) accepts writes only from server roles via a role-based guard, and legacy attendee/check-in/confirmation/report routes render a static gate; never reopen browser writes or rely on auth.uid() being non-null.
 - Organizer review evidence (verification_note, verified_by, invited_by, contact fields) is excluded from anon/authenticated column grants; expose it only via staff-checked RPCs.
-- Staging-only artifacts (StagingBanner, noindex meta, scripts/staging, src/lib/staging, migration 0001) must never be promoted to the source project.
+- Staging-only artifacts (StagingBanner, noindex meta, scripts/staging, src/lib/staging and its main.tsx import, functions/_shared/staging_guard.ts imports, migration 0001, vitest/package preflight wiring) must never be promoted; portable migrations get new source versions, never copied journals.
+- Organizer rows are written only through canonical SECURITY DEFINER RPCs; browsers have no direct table writes.

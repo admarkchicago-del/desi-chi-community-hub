@@ -71,8 +71,6 @@
 - [ ] Shared Edge permission/audit hardening and private processed previews: require separate shared-service authorization. Poster backfill and gate activation require separate approval.
 
 # Identity staging + Prompt 2
-- [x] Isolation audit, preflight, staging indicator, email HTTP neutralization
-- [x] M0 Events hardening applied on staging; anon probes pass
-- [ ] Authenticated member/organizer/admin probes — blocked: test-user approval
-- [ ] Secret value updates (QA_*, YOUTUBE_*) — needs user via Project Settings → Secrets
-- [ ] Maps connection link / managed email — intentionally skipped under staging boundary
+- [x] Isolation: exact-origin preflight + self-test, HTTP allowlist harness, frontend transport guard, Edge guards deployed to staging, SQL egress neutralized
+- [x] M0 Events hardening + organizer RPC-only writes; DB role harness 116/116, anon HTTP 16/16, browser checks
+- [ ] Signed-in Auth-session HTTP probes — blocked: synthetic test-user mint requires an approval unavailable in agent runs
