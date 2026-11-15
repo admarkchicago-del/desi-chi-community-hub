@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { safeReturnPath, callbackOrigin, neutralEmailResponse } from "@/lib/account/authSafety";
 
 const signInSchema = z.object({
   email: z.string().trim().email("Invalid email").max(255),
@@ -35,16 +36,19 @@ async function resolvePostLoginPath(userId: string, requestedRedirect: string): 
   if (isStaff) return "/admin";
   // Non-staff users default to their personal dashboard when no explicit redirect was given.
   if (!requestedRedirect || requestedRedirect === "/") return "/dashboard";
-  return requestedRedirect;
+  return safeReturnPath(requestedRedirect);
 }
 
 const Auth = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const redirect = params.get("redirect") || "/";
+  const redirect = safeReturnPath(params.get("redirect"));
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<"signin" | "signup">("signin");
+  const [notice, setNotice] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -69,7 +73,7 @@ const Auth = () => {
       password: parsed.data.password as string,
     });
     setLoading(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error("Unable to sign in. Check your credentials or account access."); return; }
     toast.success("Welcome back!");
     const path = data.user ? await resolvePostLoginPath(data.user.id, redirect) : redirect;
     navigate(path, { replace: true });
@@ -83,25 +87,44 @@ const Auth = () => {
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: {
-        emailRedirectTo: `${window.location.origin}${redirect}`,
+        emailRedirectTo: callbackOrigin(window.location.origin),
         data: { display_name: parsed.data.displayName },
       },
     });
     setLoading(false);
     if (error) toast.error(error.message);
-    else toast.success("Check your email to confirm your account.");
+    else if (data.session) setNotice("Account created. Your session is being verified.");
+    else setNotice(neutralEmailResponse);
   };
 
+  async function emailAction(kind: "recovery" | "resend") {
+    if (Date.now() < cooldown) return;
+    const email = window.document.querySelector<HTMLInputElement>('input[name="email"]')?.value.trim();
+    if (!email || !z.string().email().safeParse(email).success) { setNotice("Enter a valid email address first."); return; }
+    setEmailBusy(true); setCooldown(Date.now()+60000);
+    try {
+      const origin=callbackOrigin(window.location.origin);
+      if (kind==="recovery") await supabase.auth.resetPasswordForEmail(email,{redirectTo:origin+"/reset-password"});
+      else await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:origin}});
+      setNotice(neutralEmailResponse);
+    } catch { setNotice(neutralEmailResponse); }
+    finally {setEmailBusy(false);}
+  }
+
   const handleGoogle = async () => {
+    // STAGING-ONLY: preserve implementation without enabling external provider egress.
+    if (import.meta.env.VITE_SUPABASE_PROJECT_ID === "aixgvkpakcwjudcrofxb") { setNotice("Google sign-in is disabled in isolated staging."); return; }
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}${redirect}`,
-    });
-    if (result.error) { setLoading(false); toast.error("Google sign-in failed"); }
+    try {
+      sessionStorage.setItem("desiherald.auth.return",JSON.stringify({path:redirect,expires:Date.now()+600000}));
+      const result = await lovable.auth.signInWithOAuth("google", {redirect_uri:callbackOrigin(window.location.origin)});
+      if (result.error) {sessionStorage.removeItem("desiherald.auth.return"); setNotice("Google sign-in was cancelled or could not finish.");}
+    } catch {setNotice("Google sign-in could not finish.");}
+    finally {setLoading(false);}
   };
 
   return (
@@ -128,6 +151,7 @@ const Auth = () => {
                   {loading ? "Signing in…" : "Sign in"}
                 </Button>
               </form>
+              <div className="flex flex-wrap gap-2 mt-3"><Button type="button" variant="link" disabled={emailBusy} onClick={()=>emailAction("recovery")}>Forgot password?</Button><Button type="button" variant="link" disabled={emailBusy} onClick={()=>emailAction("resend")}>Resend confirmation</Button></div>
             </TabsContent>
 
             <TabsContent value="signup">
@@ -141,6 +165,7 @@ const Auth = () => {
               </form>
             </TabsContent>
           </Tabs>
+          <p role="status" className="text-sm mt-3">{notice || (params.has("error") ? "Sign-in was cancelled or the link expired." : "")}</p>
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>

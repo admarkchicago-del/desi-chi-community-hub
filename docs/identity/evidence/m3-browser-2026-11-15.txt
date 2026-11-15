@@ -1,0 +1,14 @@
+PREFLIGHT OK: https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud (aixgvkpakcwjudcrofxb)
+PASS actual getUser + live session summary; fresh MFA: False factors: 0
+PASS authenticated account security UI rendered
+PASS preference controls loaded
+PASS real preferences saved and read back after reload
+PASS existing login cannot become recovery via route alone
+PASS forged recovery hash cannot authorize existing login
+PASS signed-in dormant route zero private requests: /events/test/confirmation/test
+PASS signed-in dormant route zero private requests: /organizer/events/test/checkin
+PASS signed-in dormant route zero private requests: /organizer/events/test/attendees
+PASS signed-in dormant route zero private requests: /organizer/events/test/reports
+PASS mobile account page has no horizontal overflow
+unexpected outside request hosts: []
+runtime errors: []

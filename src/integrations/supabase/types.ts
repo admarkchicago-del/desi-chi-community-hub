@@ -14,6 +14,84 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_preferences_v1: {
+        Row: {
+          locale: string
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          locale?: string
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          locale?: string
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      account_privacy_requests_v1: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      account_step_up_approvals_v1: {
+        Row: {
+          action: string
+          consumed_at: string | null
+          consumed_transaction: number | null
+          expires_at: string
+          id: string
+          session_id: string
+          target: Json
+          user_id: string
+        }
+        Insert: {
+          action: string
+          consumed_at?: string | null
+          consumed_transaction?: number | null
+          expires_at: string
+          id?: string
+          session_id: string
+          target: Json
+          user_id: string
+        }
+        Update: {
+          action?: string
+          consumed_at?: string | null
+          consumed_transaction?: number | null
+          expires_at?: string
+          id?: string
+          session_id?: string
+          target?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_assignments: {
         Row: {
           assignee_id: string | null
@@ -10928,6 +11006,21 @@ export type Database = {
         Returns: Json
       }
       account_hub_summary_v1: { Args: never; Returns: Json }
+      account_privacy_request_v1: { Args: { _kind: string }; Returns: string }
+      account_profile_ensure_v1: { Args: never; Returns: undefined }
+      account_security_actor_active_v1: { Args: never; Returns: boolean }
+      account_security_approve_v1: {
+        Args: { _action: string; _target: Json }
+        Returns: string
+      }
+      account_security_consume_v1: {
+        Args: { _action: string; _target: Json }
+        Returns: undefined
+      }
+      account_security_fresh_v1: { Args: never; Returns: boolean }
+      account_security_require_v1: { Args: never; Returns: undefined }
+      account_security_session_valid_v1: { Args: never; Returns: boolean }
+      account_security_summary_v1: { Args: never; Returns: Json }
       admin_billing_health: { Args: never; Returns: Json }
       admin_billing_reconciliation: {
         Args: never

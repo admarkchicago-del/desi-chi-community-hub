@@ -29,6 +29,27 @@
       "when": 1794699428352,
       "tag": "0003_event_series_public_read_active_organizers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794706475683,
+      "tag": "0004_m3_account_security_and_step_up",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794706633807,
+      "tag": "0005_m3_basic_account_session_boundary",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794706759267,
+      "tag": "0006_m3_remaining_authenticated_write_boundaries",
+      "breakpoints": true
     }
   ]
 }

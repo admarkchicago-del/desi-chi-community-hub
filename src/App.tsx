@@ -193,6 +193,7 @@ const DashboardVideos = lazy(() => import("./pages/dashboard/DashboardVideos"));
 const DashboardMessages = lazy(() => import("./pages/dashboard/DashboardMessages"));
 const DashboardBilling = lazy(() => import("./pages/dashboard/DashboardBilling"));
 const DashboardSettings = lazy(() => import("./pages/dashboard/DashboardSettings"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const DashboardSupport = lazy(() => import("./pages/dashboard/DashboardSupport"));
 const PostYourNeedPublic = lazy(() => import("./pages/PostYourNeedPublic"));
 
@@ -314,6 +315,7 @@ const App = () => (
             <Route path="/reels/invite/:token" element={<ReelInvite />} />
             <Route path="/reels/:slug" element={<ReelDetail />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/post-your-need" element={<PostYourNeedPublic />} />
 
             {/* User dashboard */}
@@ -348,6 +350,7 @@ const App = () => (
               <Route path="messages" element={<DashboardMessages />} />
               <Route path="billing"  element={<DashboardBilling />} />
               <Route path="settings" element={<DashboardSettings />} />
+              <Route path="account/security" element={<DashboardSettings />} />
               <Route path="support"  element={<DashboardSupport />} />
 
             </Route>

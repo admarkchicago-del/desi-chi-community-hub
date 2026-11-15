@@ -7,6 +7,15 @@ Project cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0 (unpublished). Approved backend ref
 - Drizzle journal was empty at remix; this stage applied 0000-0002.
 - Secret names present only: LOVABLE_API_KEY, LOVABLE_CRON_SECRET, QA_M6_TOKEN, QA_NEWS_CANARY_TOKEN, QA_RESET_TOKEN, YOUTUBE_API_KEY, YOUTUBE_CHANNEL_ID. Deliberately NOT configured or updated: QA_*, YouTube, Maps, billing, email or provider secrets (unnecessary; would weaken isolation).
 
+## Prompt 3 update — 2026-11-15
+Explicitly authorized staging-only authentication/account security, not Prompt 4. Applied migrations 0004–0006 after preserved user 0003. Evidence: evidence/m3-account-security-2026-11-15.md and redacted m3-* result files. No Edge deployment, provider/secret change, source mutation or publication.
+
+Public hosted settings observed email/Google enabled, anonymous/phone disabled, signup enabled, auto-confirm already true. Idempotent enable-email call reported already enabled; no confirmation change. Hosted redirects retain wildcard/inherited entries; app callback uses exact staging preview origin, localhost only for local checks. Delivery return allowlist and hooks remain provider-review dependencies.
+
+Supported current-account bridge getUser works but its JWT omits session_id/aal/amr. Basic account can load; session review reports unavailable and privileged operations deny 42501. Disposable-user command returned the actual unavailable-approval error recorded in M3 evidence; no Auth SQL workaround. Retained user/session unchanged 1/1; roles/factors zero. Missing profile repaired 0→1 through existing handler/id mapping; preference test row and synthetic organizer/role removed, approvals/privacy requests zero. No retained account credential/MFA/revocation tests performed.
+
+Existing exact network/CSP/Edge guards remain intact. Browser account/security/reset and four signed-in gates: zero outside-host requests/runtime errors/dormant requests. Focused tests 17/17; preflight 12/12; build OK. Higher-assurance/replay/lifecycle and measured revocation latency UNVERIFIED; not a network air gap, direct provider endpoint confinement, production certification or completed Prompt 3 exit.
+
 ## Fail-closed controls (all STAGING-ONLY, strip from portable patch)
 | Control | Path | Evidence |
 | --- | --- | --- |

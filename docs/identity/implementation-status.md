@@ -1,16 +1,27 @@
 # V3 implementation status ledger
 
-Baseline timestamp: 2026-11-14 UTC. Current target: isolated staging project cd5a7799 / backend aixgvkpakcwjudcrofxb (see staging-environment.md). Prompt 2 is authorized for this staging copy only; Prompt 3+ is not. Authority: MASTER_PLAN_V3.md. Source baseline: 4ab19d925971494ffb3cc7102cc0595cbea1038e. Saved documentation revision: the Git commit containing this ledger (reported in completion; no self-referential SHA).
+Baseline timestamp: 2026-11-14 UTC. Current target: isolated staging project cd5a7799 / backend aixgvkpakcwjudcrofxb (see staging-environment.md). Prompt 3 is now expressly authorized in staging only; Prompt 4+ and source/publishing remain excluded. Authority: MASTER_PLAN_V3.md. Prompt 3 staging baseline: b7a3532f6ad5cc56f31734be108a933f3a9abb1f; source remains 91319945a2ea766d596fe8303e7b2c8a213d08db. Saved revision: the Git commit containing this ledger.
 
 | Step | Implementation | Verification | Target / blocker |
 | --- | --- | --- | --- |
 | 1 | Completed (historical): documentation/read-only baseline on source | Documentation checks only | Historical: at that time no isolated target existed |
 | 2 | Applied on staging only: drizzle 0000 + 0002 (portable M0), 0001 (staging-only); four legacy ticket routes gated in code; user migration 0003 preserved | DB role harness 116/116; anon HTTP 16/16; real-session HTTP 126/126 + 4 regression checks; signed-in owner/admin UI and role removal pass | Prompt 2 verification complete on staging; source/live untouched; not promoted |
-| 3–13 | Not started | Not run | Prior-stage exits, real assurance, scope engine and native integration |
+| 3 | Partial implementation applied: 0004–0006, account/security, safe auth/recovery and step-up | 17 focused unit checks; 12 preflight; 64 real bridge HTTP checks; account/preference/mobile/zero-fetch/recovery-denial UI | NOT complete: disposable-account approval unavailable, bridge omits session/assurance, genuine MFA/lifecycle/replay/revocation tests pending |
+| 4–13 | Not started | Not run | Prompt 3 exits not met; not authorized |
 | 14–16 | Deferred optional releases | Not run | Separate admission/payment/ranking approval; no activation |
 
 ## Prompt 1 (historical record, unchanged in substance)
 Prompt 1 changed only Markdown under docs/identity on the source baseline. Its statements "no runtime changes", "isolation unavailable" and "no later prompt authorized" describe that moment only.
+
+## Current authorization: Prompt 3 — 2026-11-15
+See evidence/m3-account-security-2026-11-15.md for exact implemented/applied/tested/unverified boundaries, actual errors and portability review. Historical Prompt 2 ceilings below describe that phase, not current authorization.
+
+- Hosted email/Google already enabled; auto-confirm observed already true, unchanged. Missing signup trigger restored using existing profile handler; profiles 0→1 intentional repair, independent profiles.id/user_id preserved.
+- 79 volatile admin RPCs enforce exact-arguments single-use approval; 171 application write tables guard active account and privileged same-transaction approval. Real bridge lacks session_id/aal/amr; basic account allowed, sensitive operations denied.
+- Real TOTP APIs and ephemeral setup UI implemented; no factors enrolled on retained account. Provider direct endpoint assurance/recovery guarantees are not claimed. Email/credential linking/factor removal remain disabled; privacy is review-only, no destructive closure/export success.
+- Member/admin/revoked/final bridge tests 16 each pass; no genuine higher-assurance JWT available. Tests do not substitute bridge/SQL for MFA lifecycle proof. Build OK, focused 17/17, preflight 12/12; historical broad failures unchanged.
+- Existing users/sessions 1/1 retained, roles/factors/preferences/approvals/privacy requests 0 restored; synthetic organizer removed. No provider secrets, delivery or publication.
+- Prompt 3 exit NOT met; no Prompt 4 readiness. Blockers: disposable-account capability, genuine assurance/session and direct-provider tests, reviewed sensitive adapters and retention fulfillment. Rollback retains M0 and new denials; no source promotion authorized.
 
 ## Current stage: Prompt 2 (M0) on isolated staging — 2026-11-14 UTC
 Revisions: first pass 3156a44; corrective pass; final closeout corrections = the commit containing this text. Migrations applied to staging aixgvkpakcwjudcrofxb: 0000_m0_events_ticketing_and_organizer_hardening, 0001_staging_only_neutralize_email_queue_http (STAGING-ONLY), 0002_m0_organizer_writes_rpc_only.

@@ -74,3 +74,9 @@
 - [x] Isolation: exact-origin preflight + self-test, HTTP allowlist harness, frontend transport guard, Edge guards deployed to staging, SQL egress neutralized
 - [x] M0 Events hardening + organizer RPC-only writes; DB role harness 116/116, anon HTTP 16/16, browser checks
 - [x] Prompt 2 signed-in verification: actual current-account session, 126 real JWT checks + 4 regressions, member/owner/admin UI and role removal; fixtures removed, user/session preserved. See 2026-11-15 closeout; no Prompt 3 or publication.
+
+# Prompt 3 — isolated human account security
+- [x] Audit hosted/SDK security capability, profile provisioning and sensitive surfaces; preserve current login.
+- [x] Apply partial safe auth/recovery, real account preferences/MFA/session/privacy entry points and fail-closed server step-up; limitations in M3 evidence.
+- [x] Focused 17 unit checks, 12 preflight, 64 real bridge HTTP checks and signed-in/mobile UI; restoration and portability/rollback recorded.
+- [ ] Complete genuine disposable-account MFA/recovery/refresh/revocation/replay lifecycle and sensitive happy paths; blocked by unavailable disposable-account approval and bridge missing assurance/session claims. No Prompt 4 or promotion.

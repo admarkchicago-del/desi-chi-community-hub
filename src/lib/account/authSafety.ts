@@ -1,0 +1,30 @@
+/** One shared same-origin destination resolver; credentials never belong in return URLs. */
+export function safeReturnPath(value: string | null | undefined, fallback = "/dashboard"): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u0020%]/.test(value)) return fallback;
+  try {
+    const u = new URL(value, "https://internal.invalid");
+    if (u.origin !== "https://internal.invalid" || /^(\/auth|\/reset-password)(\/|$)/.test(u.pathname)) return fallback;
+    if (!/^\/(dashboard|admin|events|directory|marketplace|jobs|deals|reels|news|videos)(\/|$)/.test(u.pathname)) return fallback;
+    return u.pathname + u.search + u.hash;
+  } catch { return fallback; }
+}
+
+export function callbackOrigin(origin: string): string {
+  const u = new URL(origin);
+  const staging = import.meta.env.VITE_SUPABASE_PROJECT_ID === "aixgvkpakcwjudcrofxb";
+  const allowed = staging
+    ? ["http://localhost:8080", "https://id-preview--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app"]
+    : [window.location.origin];
+  if (u.origin !== origin || u.username || u.password || !allowed.includes(origin)) throw new Error("Untrusted authentication callback origin");
+  return origin;
+}
+
+export const neutralEmailResponse = "If this address is eligible, an email will arrive with the next step.";
+
+export function recentRecovery(amr: unknown): boolean {
+  return Array.isArray(amr) && amr.some(entry => entry?.method === "recovery");
+}
+
+export function recentMfa(amr: unknown, now: number): boolean {
+  return Array.isArray(amr) && amr.some((entry) => entry?.method === "totp" && Number.isFinite(entry.timestamp) && entry.timestamp <= now && now - entry.timestamp <= 600);
+}

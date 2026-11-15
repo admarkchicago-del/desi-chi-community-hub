@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { approveSensitiveAction } from "@/lib/account/security";
 
 /**
  * E4 — Supply activation & growth infrastructure.
@@ -202,14 +203,15 @@ export const setOrganizerVerification = (
   organizerId: string,
   state: "unverified" | "verified" | "suspended",
   note?: string,
-) =>
-  unwrap(
-    rpc("admin_events_set_organizer_verification", {
+) => {
+  const args = {
       _organizer_id: organizerId,
       _state: state,
       _note: note || null,
-    }),
-  );
+  };
+  return approveSensitiveAction("admin_events_set_organizer_verification",args)
+    .then(()=>unwrap(rpc("admin_events_set_organizer_verification",args)));
+};
 
 export const staffCreateEvent = (payload: Record<string, unknown>) =>
   unwrap<string>(rpc("admin_events_create_event", { _payload: payload }));

@@ -1,0 +1,18 @@
+PREFLIGHT OK: https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud (aixgvkpakcwjudcrofxb)
+PASS final provider current user status 200 code None
+PASS final basic security summary status 200 code None
+PASS final missing session assurance denies step-up status 403 code 42501
+PASS final direct admin verification denied status 403 code 42501
+PASS final wrong action/session never consumes status 403 code 42501
+PASS final privacy entry denies bridge without session status 403 code 42501
+PASS final event_orders POST status 403 code 42501
+PASS final event_orders PATCH status 403 code 42501
+PASS final event_orders DELETE status 403 code 42501
+PASS final event_tickets POST status 403 code 42501
+PASS final event_tickets PATCH status 403 code 42501
+PASS final event_tickets DELETE status 403 code 42501
+PASS final event_ticket_tiers POST status 403 code 42501
+PASS final event_ticket_tiers PATCH status 403 code 42501
+PASS final event_ticket_tiers DELETE status 403 code 42501
+PASS final private note remains denied status 403 code 42501
+RESULT final 16 passed

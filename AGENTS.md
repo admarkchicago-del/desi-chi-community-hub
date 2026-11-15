@@ -43,3 +43,4 @@
 - Staging-only artifacts (StagingBanner, noindex meta, scripts/staging, src/lib/staging and its main.tsx import, functions/_shared/staging_guard.ts imports, migration 0001, vitest/package preflight wiring) must never be promoted; portable migrations get new source versions, never copied journals.
 - Organizer rows are written only through canonical SECURITY DEFINER RPCs; browsers have no direct table writes.
 - Staging authenticated verification uses only the supported current-account session, exact-origin transport and scoped synthetic fixtures/roles with restoration; never persist Auth test accounts or credentials in evidence.
+- Human security uses the existing AuthProvider/client, verified live session/factor and authentication-method timestamps; privileged RPC approvals bind every canonical argument and are consumed transactionally, so refresh and client flags never confer step-up.

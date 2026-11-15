@@ -2,6 +2,8 @@
 
 Status: Prompt 1 authorized and completed as documentation/read-only baseline only. November 14, 2026 UTC.
 
+Current authorization update (November 15): user expressly authorized Prompt 3 implementation/security tests on the verified isolated staging copy only. Earlier phase-specific restrictions remain historical; all source/live/external-effect exclusions persist. Prompt 4, publishing and production changes remain unauthorized. See current status and M3 evidence for partial capability-limited implementation.
+
 ## Authority and preservation
 - Follow `MASTER_PLAN_V3.md`, not V1/V2 prototypes. Its supplied text is preserved intact; historical references are not current evidence.
 - Preserve one human Auth account, three customer workspace experiences, existing profile/domain IDs, canonical ownership, public discovery, moderation, billing, claims and native workflows.
