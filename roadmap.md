@@ -76,6 +76,7 @@
 - [x] Prompt 2 signed-in verification: actual current-account session, 126 real JWT checks + 4 regressions, member/owner/admin UI and role removal; fixtures removed, user/session preserved. See 2026-11-15 closeout; no Prompt 3 or publication.
 
 # Prompt 3 — isolated human account security
+- [ ] Complete shared exact-argument verified/final-submit adapters for inventoried privileged RPCs; classify reviewed ordinary owner writes independently of staff membership; retain explicit unavailable boundaries; run rollback-only SQL/local/UI tests and update evidence.
 - [x] Audit hosted/SDK security capability, profile provisioning and sensitive surfaces; preserve current login.
 - [x] Apply partial safe auth/recovery, real account preferences/MFA/session/privacy entry points and fail-closed server step-up; limitations in M3 evidence.
 - [x] Focused 17 unit checks, 12 preflight, 64 real bridge HTTP checks and signed-in/mobile UI; restoration and portability/rollback recorded.

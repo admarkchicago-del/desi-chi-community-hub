@@ -26,6 +26,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
+import SensitiveSubmission from "@/components/account/SensitiveSubmission";
 import { DiscoveryPageView } from "@/hooks/useDiscoveryPageView";
 import { useAccountSavesBoot } from "@/hooks/useAccountSaves";
 const AccountSavesBoot = () => {useAccountSavesBoot(); return null;};
@@ -210,6 +211,7 @@ const App = () => (
         <SearchEventsSyncBoot />
         <DiscoveryPageView />
         <AuthProvider>
+          <SensitiveSubmission />
           <AccountSavesBoot/>
           <UserLocationProvider>
             <PublicSiteScale>

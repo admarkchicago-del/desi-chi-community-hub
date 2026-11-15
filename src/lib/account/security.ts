@@ -6,8 +6,3 @@ export async function securityRpc<T>(name: string, args: Record<string, unknown>
   if (error) throw new Error(error.message);
   return data;
 }
-
-/** Server binds this one-shot approval to the actual session, exact RPC and all arguments. */
-export async function approveSensitiveAction(action: string, args: Record<string, unknown>) {
-  await securityRpc("account_security_approve_v1", { _action: action, _target: args });
-}
