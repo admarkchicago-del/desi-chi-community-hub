@@ -176,6 +176,13 @@
       "when": 1794781672381,
       "tag": "0024_m3_renewal_generated_column_parity",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794782303206,
+      "tag": "0025_m3_account_owner_table_privileges",
+      "breakpoints": true
     }
   ]
 }
