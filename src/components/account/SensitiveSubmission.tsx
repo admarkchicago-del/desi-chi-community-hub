@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export default function SensitiveSubmission() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [request, setRequest] = useState<SubmissionRequest | null>(null);
   const [code, setCode] = useState("");
   const [verified, setVerified] = useState(false);
@@ -41,7 +41,7 @@ export default function SensitiveSubmission() {
     });
     return () => { close(); removePrompt(); removeBoundary(); removeIdentity(); };
   }, []);
-  useEffect(() => { close(); }, [user?.id]);
+  useEffect(() => { close(); }, [user?.id, session?.access_token]);
   async function verify() {
     const version = generation.current; setBusy(true); setMessage("");
     try {

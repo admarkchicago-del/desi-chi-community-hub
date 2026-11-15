@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_event_import_scope_v1: {
+        Row: {
+          actor_id: string
+          approval_id: string
+          payload: Json
+          row_index: number
+          session_id: string
+          transaction_id: number
+        }
+        Insert: {
+          actor_id: string
+          approval_id: string
+          payload: Json
+          row_index: number
+          session_id: string
+          transaction_id: number
+        }
+        Update: {
+          actor_id?: string
+          approval_id?: string
+          payload?: Json
+          row_index?: number
+          session_id?: string
+          transaction_id?: number
+        }
+        Relationships: []
+      }
       account_owner_operations_v1: {
         Row: {
           action: string
@@ -11034,6 +11061,10 @@ export type Database = {
           _stage?: string
         }
         Returns: Json
+      }
+      account_events_import_row_v1: {
+        Args: { _payload: Json }
+        Returns: string
       }
       account_hub_module_summary_v1: {
         Args: { _module: string }

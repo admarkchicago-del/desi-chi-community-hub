@@ -21,8 +21,14 @@ export function callbackOrigin(origin: string): string {
 
 export const neutralEmailResponse = "If this address is eligible, an email will arrive with the next step.";
 
-export function recentRecovery(amr: unknown): boolean {
-  return Array.isArray(amr) && amr.some(entry => entry?.method === "recovery");
+/** Application recovery window; it does not impose policy on provider endpoints. */
+export function recentRecovery(amr: unknown, now = Date.now() / 1000): boolean {
+  return Array.isArray(amr) && amr.some(entry => entry?.method === "recovery" && typeof entry.timestamp === "number" && Number.isFinite(entry.timestamp) && entry.timestamp <= now && now - entry.timestamp <= 600);
+}
+
+export function recoveryIdentity(claims: Record<string, unknown> | undefined, userId: string | undefined): string | null {
+  if (!claims || !userId || claims.sub !== userId || typeof claims.session_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(claims.session_id) || !recentRecovery(claims.amr)) return null;
+  return `${userId}:${claims.session_id}`;
 }
 
 export function recentMfa(amr: unknown, now: number): boolean {

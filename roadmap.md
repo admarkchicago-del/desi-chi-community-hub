@@ -1,3 +1,11 @@
+# Prompt 3 bounded continuation — November 15, 2026
+- [ ] Atomic partial Events batch import and exact private child contract.
+- [ ] Narrow native claim/transfer role insert contract and concurrency graph.
+- [ ] Native owner renewal parity and remaining reviewed lifecycle corrections.
+- [ ] Auth event ordering, denial cleanup, recovery cancellation/session freshness and focused tests.
+- [ ] Hosted rollback checks, comparable Auth fingerprints, catalog/evidence/status and cleanup.
+- [ ] Real provider acceptance — blocked: supported no-delivery disposable session approval unavailable; do not retry workaround.
+
 # Public desktop typography
 - [x] Directory image repair: uploader/staff SELECT restored, persisted owner Photos and listing-scoped staff review; 527 isolated tests, desktop/390 fixture checks and real-service synthetic draft upload/reload/private review/processing passed. QA stays draft; eligible-public behavior is isolated SQL evidence only. See Directory image repair closeout.
 - [x] Directory public acceptance bridge from c781abe8: 11 full-chain SQL tests and 1280/390 intercepted admin blocked/review/retry → signed-out canonical detail checks passed; 530/48 isolated suite. Preview-only public logo fit corrected; live eligible HTTP delivery still unverified, QA untouched.

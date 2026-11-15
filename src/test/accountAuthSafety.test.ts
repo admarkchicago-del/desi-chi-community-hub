@@ -15,6 +15,10 @@ describe("account security rules", () => {
   it("rejects another callback origin", () => expect(() => callbackOrigin("https://evil.test")).toThrow());
   it("a recovery hash cannot turn a normal sign-in into recovery",()=>{
     expect(recentRecovery([{method:"password"}])).toBe(false);
-    expect(recentRecovery([{method:"recovery"}])).toBe(true);
+    expect(recentRecovery([{method:"recovery"}])).toBe(false);
+    expect(recentRecovery([{method:"recovery",timestamp:400}],1000)).toBe(true);
+    expect(recentRecovery([{method:"recovery",timestamp:399}],1000)).toBe(false);
+    expect(recentRecovery([{method:"recovery",timestamp:1001}],1000)).toBe(false);
+    expect(recentRecovery([{method:"recovery",timestamp:"1000"}],1000)).toBe(false);
   });
 });

@@ -127,6 +127,13 @@
       "when": 1794719376378,
       "tag": "0017_m3_child_alias_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794720014137,
+      "tag": "0018_m3_partial_import_private_row_contract",
+      "breakpoints": true
     }
   ]
 }
