@@ -1609,27 +1609,55 @@ export const sensitiveOperations: Record<string,Operation> = {
   },
   "event_admin_review": {
     "label": "Event admin review",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_event_id",
+      "_decision",
+      "_notes"
+    ],
+    "required": [
+      "_event_id",
+      "_decision"
+    ],
+    "defaults": {
+      "_notes": null
+    },
+    "unavailable": null,
+    "tables": [
+      "event_moderation_logs",
+      "events"
+    ]
   },
   "jobs_admin_clear_featured": {
     "label": "Jobs admin clear featured",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_job_id"
+    ],
+    "required": [
+      "_job_id"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "job_moderation_logs",
+      "jobs"
+    ]
   },
   "jobs_admin_create_draft_for_employer": {
     "label": "Jobs admin create draft for employer",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_employer_id",
+      "_payload"
+    ],
+    "required": [
+      "_employer_id",
+      "_payload"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "jobs"
+    ]
   },
   "jobs_admin_invite_employer": {
     "label": "Jobs admin invite employer",
@@ -1641,19 +1669,50 @@ export const sensitiveOperations: Record<string,Operation> = {
   },
   "jobs_admin_record_outreach": {
     "label": "Jobs admin record outreach",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_id",
+      "_stage",
+      "_channel",
+      "_note",
+      "_contacted",
+      "_link_shared"
+    ],
+    "required": [
+      "_id"
+    ],
+    "defaults": {
+      "_stage": null,
+      "_channel": null,
+      "_note": null,
+      "_contacted": true,
+      "_link_shared": false
+    },
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "job_employer_prospects"
+    ]
   },
   "jobs_admin_resolve_report": {
     "label": "Jobs admin resolve report",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_report_id",
+      "_resolution",
+      "_action"
+    ],
+    "required": [
+      "_report_id",
+      "_resolution"
+    ],
+    "defaults": {
+      "_action": "none"
+    },
+    "unavailable": null,
+    "tables": [
+      "job_moderation_logs",
+      "job_reports",
+      "jobs"
+    ]
   },
   "jobs_admin_review": {
     "label": "Jobs admin review",
@@ -1665,27 +1724,53 @@ export const sensitiveOperations: Record<string,Operation> = {
   },
   "jobs_admin_revoke_invitation": {
     "label": "Jobs admin revoke invitation",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_id"
+    ],
+    "required": [
+      "_id"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "job_employer_invitations"
+    ]
   },
   "jobs_admin_set_featured": {
     "label": "Jobs admin set featured",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_job_id",
+      "_start",
+      "_end"
+    ],
+    "required": [
+      "_job_id",
+      "_start",
+      "_end"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "job_moderation_logs",
+      "jobs"
+    ]
   },
   "jobs_admin_set_founding_pilot": {
     "label": "Jobs admin set founding pilot",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_employer_id",
+      "_on"
+    ],
+    "required": [
+      "_employer_id",
+      "_on"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "employers"
+    ]
   },
   "jobs_admin_set_pilot_state": {
     "label": "Jobs admin set pilot state",
@@ -1697,35 +1782,77 @@ export const sensitiveOperations: Record<string,Operation> = {
   },
   "jobs_admin_upsert_prospect": {
     "label": "Jobs admin upsert prospect",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_payload",
+      "_id"
+    ],
+    "required": [
+      "_payload"
+    ],
+    "defaults": {
+      "_id": null
+    },
+    "unavailable": null,
+    "tables": [
+      "job_employer_prospects"
+    ]
   },
   "marketplace_moderate_listing": {
     "label": "Marketplace moderate listing",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_listing_id",
+      "_action",
+      "_reason",
+      "_expected_status"
+    ],
+    "required": [
+      "_listing_id",
+      "_action"
+    ],
+    "defaults": {
+      "_reason": null,
+      "_expected_status": null
+    },
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "classifieds_listings"
+    ]
   },
   "marketplace_reset_report_count": {
     "label": "Marketplace reset report count",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_listing_id"
+    ],
+    "required": [
+      "_listing_id"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "classifieds_listings"
+    ]
   },
   "marketplace_resolve_listing_reports": {
     "label": "Marketplace resolve listing reports",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_listing_id",
+      "_action",
+      "_note"
+    ],
+    "required": [
+      "_listing_id",
+      "_action"
+    ],
+    "defaults": {
+      "_note": null
+    },
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "classified_reports"
+    ]
   },
   "marketplace_resolve_report": {
     "label": "Marketplace resolve report",
@@ -1737,27 +1864,70 @@ export const sensitiveOperations: Record<string,Operation> = {
   },
   "marketplace_set_category_duration": {
     "label": "Marketplace set category duration",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_category_id",
+      "_days"
+    ],
+    "required": [
+      "_category_id",
+      "_days"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "marketplace_categories"
+    ]
   },
   "marketplace_set_featured": {
     "label": "Marketplace set featured",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_listing_id",
+      "_featured",
+      "_tier",
+      "_starts_at",
+      "_ends_at",
+      "_source"
+    ],
+    "required": [
+      "_listing_id",
+      "_featured"
+    ],
+    "defaults": {
+      "_tier": "free",
+      "_starts_at": null,
+      "_ends_at": null,
+      "_source": "manual_comp"
+    },
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "classifieds_listings"
+    ]
   },
   "marketplace_set_seller_trust": {
     "label": "Marketplace set seller trust",
-    "keys": [],
-    "required": [],
-    "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "keys": [
+      "_user_id",
+      "_badge",
+      "_identity_verified",
+      "_business_verified",
+      "_note"
+    ],
+    "required": [
+      "_user_id"
+    ],
+    "defaults": {
+      "_badge": null,
+      "_identity_verified": null,
+      "_business_verified": null,
+      "_note": null
+    },
+    "unavailable": null,
+    "tables": [
+      "admin_audit_log",
+      "seller_profiles"
+    ]
   },
   "news_admin_subscriber_action": {
     "label": "News admin subscriber action",
@@ -1817,11 +1987,19 @@ export const sensitiveOperations: Record<string,Operation> = {
   },
   "news_ops_add_contributor_note": {
     "label": "News ops add contributor note",
-    "keys": [],
-    "required": [],
+    "keys": [
+      "_id",
+      "_body"
+    ],
+    "required": [
+      "_id",
+      "_body"
+    ],
     "defaults": {},
-    "unavailable": "Alternate staff operation has no reviewed exact-action/effect mapping; it is unavailable until that mapping is implemented.",
-    "tables": []
+    "unavailable": null,
+    "tables": [
+      "news_contributor_notes"
+    ]
   },
   "news_ops_convert_assignment": {
     "label": "News ops convert assignment",

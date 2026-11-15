@@ -64,6 +64,41 @@
       "when": 1794707282011,
       "tag": "0008_m3_approval_literal_prefix",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794718204380,
+      "tag": "0009_m3_reviewed_owner_and_action_boundaries",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794718285105,
+      "tag": "0010_m3_exact_execution_and_personal_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794718490827,
+      "tag": "0011_m3_reviewed_alternate_operation_adapters",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794718545813,
+      "tag": "0012_m3_canonical_approval_argument_binding",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794718554816,
+      "tag": "0013_m3_target_key_count_validation",
+      "breakpoints": true
     }
   ]
 }

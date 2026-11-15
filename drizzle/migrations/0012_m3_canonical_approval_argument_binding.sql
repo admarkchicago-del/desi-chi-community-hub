@@ -1,0 +1,10 @@
+CREATE OR REPLACE FUNCTION public.account_security_target_v1(_action text,_target jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ DECLARE f record; cols text:=''; pairs text:=''; i int; result jsonb; k text; BEGIN
+ IF public.account_security_action_tables_v1(_action) IS NULL OR jsonb_typeof(_target) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Unavailable action or invalid target'; END IF;
+ SELECT p.oid,p.proargnames,p.proargtypes,p.pronargs INTO f FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname=_action;
+ IF f.oid IS NULL OR f.proargnames IS NULL OR jsonb_object_length(_target)<>f.pronargs THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Exact canonical arguments required'; END IF;
+ FOR i IN 1..f.pronargs LOOP k:=f.proargnames[i]; IF NOT (_target ? k) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Missing canonical argument'; END IF; IF i>1 THEN cols:=cols||','; pairs:=pairs||','; END IF; cols:=cols||format('%I %s',k,format_type(f.proargtypes[i-1],NULL)); pairs:=pairs||format('%L,x.%I',k,k); END LOOP;
+ EXECUTE 'SELECT jsonb_build_object('||pairs||') FROM jsonb_to_record($1) AS x('||cols||')' INTO result USING _target; RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.account_security_target_v1(text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.account_security_target_v1(text,jsonb) TO authenticated,service_role;
+DO $binding$ DECLARE d text; BEGIN d:=pg_get_functiondef('public.account_security_approve_v1(text,jsonb)'::regprocedure); d:=replace(d,'INSERT INTO public.account_step_up_approvals_v1','_target:=public.account_security_target_v1(_action,_target); INSERT INTO public.account_step_up_approvals_v1'); EXECUTE d; END $binding$;

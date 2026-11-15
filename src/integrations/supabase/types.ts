@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_owner_operations_v1: {
+        Row: {
+          action: string
+          id: string
+          target: Json
+          transaction_id: number
+          user_id: string
+        }
+        Insert: {
+          action: string
+          id?: string
+          target: Json
+          transaction_id: number
+          user_id: string
+        }
+        Update: {
+          action?: string
+          id?: string
+          target?: Json
+          transaction_id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       account_preferences_v1: {
         Row: {
           locale: string
@@ -11008,6 +11032,10 @@ export type Database = {
       account_hub_summary_v1: { Args: never; Returns: Json }
       account_privacy_request_v1: { Args: { _kind: string }; Returns: string }
       account_profile_ensure_v1: { Args: never; Returns: undefined }
+      account_security_action_tables_v1: {
+        Args: { _action: string }
+        Returns: string[]
+      }
       account_security_actor_active_v1: { Args: never; Returns: boolean }
       account_security_approve_v1: {
         Args: { _action: string; _target: Json }
@@ -11018,9 +11046,17 @@ export type Database = {
         Returns: undefined
       }
       account_security_fresh_v1: { Args: never; Returns: boolean }
+      account_security_owner_row_v1: {
+        Args: { _new: Json; _old: Json; _op: string; _table: string }
+        Returns: boolean
+      }
       account_security_require_v1: { Args: never; Returns: undefined }
       account_security_session_valid_v1: { Args: never; Returns: boolean }
       account_security_summary_v1: { Args: never; Returns: Json }
+      account_security_target_v1: {
+        Args: { _action: string; _target: Json }
+        Returns: Json
+      }
       admin_billing_health: { Args: never; Returns: Json }
       admin_billing_reconciliation: {
         Args: never

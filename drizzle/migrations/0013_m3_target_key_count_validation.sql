@@ -1,0 +1,1 @@
+DO $keys$ DECLARE d text; BEGIN d:=pg_get_functiondef('public.account_security_target_v1(text,jsonb)'::regprocedure); d:=replace(d,'jsonb_object_length(_target)','(SELECT count(*) FROM jsonb_object_keys(_target))'); EXECUTE d; END $keys$;

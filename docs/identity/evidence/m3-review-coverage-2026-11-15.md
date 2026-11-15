@@ -1,5 +1,7 @@
 # Prompt 3 applied coverage and unsupported adapters
 
+Historical review inventory, superseded for current implementation by `m3-integration-coverage-2026-11-15.md`; preserve these prior hashes/statuses as audit evidence.
+
 **NOT operationally complete.** 79 wrappers / 171 guarded tables. Only 1/79 has an explicit approval adapter; 78/79 lack reviewed adapters. Literal-reference inventory is not runtime/external caller certification. No supported higher-assurance success is certified.
 
 ## Implementation gaps (not provider blockers)

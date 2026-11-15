@@ -1,6 +1,6 @@
 # Prompt 3 staging implementation and bounded verification
 
-**Review correction supersedes readiness details below:** see `m3-review-correction-2026-11-15.md` and `m3-review-coverage-2026-11-15.md`. 0007/0008 close NULL-sensitive predicates; 39 rollback-only hosted SQL checks and 37 focused tests pass. Global staff personal-write classification and 78/79 sensitive adapters remain **IMPLEMENTATION GAPS**, not provider-only blockers. Prompt 3 remains operationally incomplete even if a disposable account becomes available.
+**Current integration supersedes historical readiness details below:** see `m3-integration-closeout-2026-11-15.md` and current coverage. All 79 original actions have explicit shared mappings (58 supported/21 unavailable), 16 alternate actions are integrated, reviewed owner writes no longer depend on staff role. 0009–0013 add exact execution/effect and canonical typed target boundaries. 158 focused tests, 15 hosted rollback-only owner/staff checks and1 typed-target check pass. Remaining concrete operation/lifecycle/provider gaps keep Prompt 3 operationally incomplete.
 
 ## Authority / target
 User authorized Prompt 3 only, superseding the earlier Prompt 2 ceiling. Baseline b7a3532f6ad5cc56f31734be108a933f3a9abb1f; isolated project cd5a7799, backend aixgvkpakcwjudcrofxb, exact approved origin in staging-environment.md. Exact preflight passed before runtime. Source remained untouched and staging unpublished. User migration 0003 is byte-unchanged. No provider/secret activation or Edge deployment occurred.

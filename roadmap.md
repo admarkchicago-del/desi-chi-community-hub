@@ -76,10 +76,10 @@
 - [x] Prompt 2 signed-in verification: actual current-account session, 126 real JWT checks + 4 regressions, member/owner/admin UI and role removal; fixtures removed, user/session preserved. See 2026-11-15 closeout; no Prompt 3 or publication.
 
 # Prompt 3 — isolated human account security
-- [ ] Complete shared exact-argument verified/final-submit adapters for inventoried privileged RPCs; classify reviewed ordinary owner writes independently of staff membership; retain explicit unavailable boundaries; run rollback-only SQL/local/UI tests and update evidence.
+- [x] Shared mappings for all 79 original actions (58 supported/21 reasoned unavailable),16 alternate adapters, reviewed owner paths, exact typed arguments/canonical execution effects;158 focused tests,15 hosted owner/staff checks +1 target check and intercepted final-submit/mobile UI. Evidence/cleanup recorded.
 - [x] Audit hosted/SDK security capability, profile provisioning and sensitive surfaces; preserve current login.
 - [x] Apply partial safe auth/recovery, real account preferences/MFA/session/privacy entry points and fail-closed server step-up; limitations in M3 evidence.
 - [x] Focused 17 unit checks, 12 preflight, 64 real bridge HTTP checks and signed-in/mobile UI; restoration and portability/rollback recorded.
-- [ ] Complete exact-action classification for staff personal writes and sensitive caller adapters; these are implementation gaps, not provider-only blockers. Keep global fail-closed guards until reviewed replacements exist.
+- [ ] Remaining exact mappings: nested child-action/role/inventory workflows and mixed owner content lifecycles require reviewed operation graphs; delivery/activation forbidden, provider provenance/direct controls and privacy fulfillment need separate capabilities/product retention decisions. Current unsupported surfaces explicitly blocked; no raw/unprotected calls.
 - [ ] Complete genuine disposable-account MFA/recovery/refresh/revocation/replay lifecycle and sensitive happy paths; blocked by unavailable disposable-account approval and bridge missing assurance/session claims. No Prompt 4 or promotion.
 - [x] Bounded review correction: 0007/0008 close NULL-sensitive assurance/validation; 39 rollback-only staging SQL checks, 37 focused tests, exact 79/171 definitions/callers, retained Auth fingerprints and remaining code tasks documented. No Auth account/factor mutation or provider activity.

@@ -44,4 +44,4 @@
 - Organizer rows are written only through canonical SECURITY DEFINER RPCs; browsers have no direct table writes.
 - Staging authenticated verification uses only the supported current-account session, exact-origin transport and scoped synthetic fixtures/roles with restoration; never persist Auth test accounts or credentials in evidence.
 - Human security uses the existing AuthProvider/client, verified live session/factor and authentication-method timestamps; privileged RPC approvals bind every canonical argument and are consumed transactionally, so refresh and client flags never confer step-up.
-- Assurance predicates return a non-null boolean and enforcement denies `IS DISTINCT FROM TRUE`; nullable approval inputs are validated explicitly, preventing SQL three-valued-logic bypasses. Retain fail-closed staff guards until exact-action classifiers and caller adapters are reviewed.
+- Assurance denies anything not TRUE; shared final-submit binds canonical typed args once, while row guards require exact executing action/effects or reviewed ownership. Unmapped nested/provider paths stay unavailable, preventing nullable, retry and blanket-staff bypasses.
