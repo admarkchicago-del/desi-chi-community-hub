@@ -76,6 +76,7 @@
 - [x] Prompt 2 signed-in verification: actual current-account session, 126 real JWT checks + 4 regressions, member/owner/admin UI and role removal; fixtures removed, user/session preserved. See 2026-11-15 closeout; no Prompt 3 or publication.
 
 # Prompt 3 — isolated human account security
+- [x] Current continuation: immutable/session-cancelable submissions;2 atomic prospect parents;native Jobs review/Events confirmation owner parity;callback/logout late-response cleanup;169 tests and12 hosted rollback owner outcomes;provider test-user approval unavailable. Evidence records incomplete surfaces and changed full-row Auth hashes;no live/Prompt4.
 - [x] Shared mappings for all 79 original actions (58 supported/21 reasoned unavailable),16 alternate adapters, reviewed owner paths, exact typed arguments/canonical execution effects;158 focused tests,15 hosted owner/staff checks +1 target check and intercepted final-submit/mobile UI. Evidence/cleanup recorded.
 - [x] Audit hosted/SDK security capability, profile provisioning and sensitive surfaces; preserve current login.
 - [x] Apply partial safe auth/recovery, real account preferences/MFA/session/privacy entry points and fail-closed server step-up; limitations in M3 evidence.

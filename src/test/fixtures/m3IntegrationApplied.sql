@@ -5,6 +5,7 @@ CREATE OR REPLACE FUNCTION public.account_security_session_valid_v1()
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$ SELECT EXISTS(SELECT 1 FROM auth.sessions s JOIN auth.users u ON u.id=s.user_id WHERE s.id::text=auth.jwt()->>'session_id' AND s.user_id=auth.uid() AND (s.not_after IS NULL OR s.not_after>now()) AND (u.banned_until IS NULL OR u.banned_until<=now())); $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_fresh_v1()
  RETURNS boolean
@@ -20,6 +21,7 @@ AS $function$
  AND EXISTS(SELECT 1 FROM auth.mfa_amr_claims a JOIN auth.sessions s ON s.id=a.session_id WHERE s.id::text=auth.jwt()->>'session_id' AND s.user_id=auth.uid() AND a.authentication_method='totp' AND a.updated_at BETWEEN now()-interval '10 minutes' AND now())
  AND EXISTS(SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(auth.jwt()->'amr')='array' THEN auth.jwt()->'amr' ELSE '[]'::jsonb END) a WHERE jsonb_typeof(a)='object' AND a->>'method'='totp' AND CASE WHEN jsonb_typeof(a->'timestamp')='number' AND a->>'timestamp' ~ '^[0-9]{1,20}$' THEN (a->>'timestamp')::numeric BETWEEN extract(epoch FROM now())-600 AND extract(epoch FROM now()) ELSE false END), false);
 $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_require_v1()
  RETURNS void
@@ -27,6 +29,7 @@ CREATE OR REPLACE FUNCTION public.account_security_require_v1()
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$ BEGIN IF public.account_security_fresh_v1() IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'Recent authenticator verification required' USING ERRCODE='42501'; END IF; END $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_actor_active_v1()
  RETURNS boolean
@@ -34,6 +37,7 @@ CREATE OR REPLACE FUNCTION public.account_security_actor_active_v1()
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$ SELECT EXISTS(SELECT 1 FROM auth.users WHERE id=auth.uid() AND (banned_until IS NULL OR banned_until<=now())); $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_action_tables_v1(_action text)
  RETURNS text[]
@@ -41,6 +45,8 @@ CREATE OR REPLACE FUNCTION public.account_security_action_tables_v1(_action text
  IMMUTABLE
  SET search_path TO 'public', 'pg_temp'
 AS $function$ SELECT CASE _action
+ WHEN 'admin_deals_assign_prospect' THEN ARRAY['admin_audit_log','deals_business_activation']::text[]
+ WHEN 'admin_deals_log_outreach' THEN ARRAY['admin_audit_log','deals_business_activation','deals_outreach_log']::text[]
  WHEN 'admin_claim_begin_review' THEN ARRAY['admin_audit_log','business_claims']::text[]
  WHEN 'admin_claim_cancel' THEN ARRAY['admin_audit_log','business_claims']::text[]
  WHEN 'admin_claim_reject' THEN ARRAY['admin_audit_log','business_claims']::text[]
@@ -117,6 +123,7 @@ AS $function$ SELECT CASE _action
  WHEN 'marketplace_set_seller_trust' THEN ARRAY['admin_audit_log','seller_profiles']::text[]
  WHEN 'news_ops_add_contributor_note' THEN ARRAY['news_contributor_notes']::text[]
  ELSE NULL::text[] END $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_owner_row_v1(_table text, _op text, _new jsonb, _old jsonb)
  RETURNS boolean
@@ -141,6 +148,7 @@ AS $function$ DECLARE actor text:=auth.uid()::text; row_new jsonb:=_new; row_old
  IF _op='DELETE' AND _table IN ('job_alerts','resumes') THEN RETURN COALESCE(row_old->>owner_key=actor,false); END IF;
  RETURN COALESCE(_op='UPDATE' AND row_new->>owner_key=actor AND row_old->>owner_key=actor AND (row_new-allowed)=(row_old-allowed),false);
  END $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_target_v1(_action text, _target jsonb)
  RETURNS jsonb
@@ -154,13 +162,18 @@ AS $function$ DECLARE f record; cols text:=''; pairs text:=''; i int; result jso
  FOR i IN 1..f.pronargs LOOP k:=f.proargnames[i]; IF NOT (_target ? k) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Missing canonical argument'; END IF; IF i>1 THEN cols:=cols||','; pairs:=pairs||','; END IF; cols:=cols||format('%I %s',k,format_type(f.proargtypes[i-1],NULL)); pairs:=pairs||format('%L,x.%I',k,k); END LOOP;
  EXECUTE 'SELECT jsonb_build_object('||pairs||') FROM jsonb_to_record($1) AS x('||cols||')' INTO result USING _target; RETURN result;
 END $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_approve_v1(_action text, _target jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$ DECLARE result uuid; BEGIN IF public.account_security_action_tables_v1(_action) IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='This action is unavailable pending exact-action review'; END IF; PERFORM public.account_security_require_v1(); IF (left(_action,6)='admin_' AND jsonb_typeof(_target)='object' AND pg_column_size(_target)<=8192) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'Invalid approval target' USING ERRCODE='22023'; END IF; IF NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=auth.uid() AND role::text IN ('admin','super_admin','moderator','content_manager','editor','sales_admin')) THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF; _target:=public.account_security_target_v1(_action,_target); INSERT INTO public.account_step_up_approvals_v1(user_id,session_id,action,target,expires_at) VALUES(auth.uid(),(auth.jwt()->>'session_id')::uuid,_action,_target,now()+interval '2 minutes') RETURNING id INTO result; RETURN result; END $function$
+AS $function$ DECLARE result uuid; BEGIN IF public.account_security_action_tables_v1(_action) IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='This action is unavailable pending exact-action review'; END IF; PERFORM public.account_security_require_v1(); IF (jsonb_typeof(_target)='object' AND pg_column_size(_target)<=8192) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'Invalid approval target' USING ERRCODE='22023'; END IF; IF NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=auth.uid() AND role::text IN ('admin','super_admin','moderator','content_manager','editor','sales_admin')) THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF; _target:=public.account_security_target_v1(_action,_target);
+ PERFORM pg_advisory_xact_lock(hashtextextended(auth.uid()::text||':'||(auth.jwt()->>'session_id')||':'||_action||':'||_target::text,0));
+ UPDATE public.account_step_up_approvals_v1 SET expires_at=now() WHERE user_id=auth.uid() AND session_id::text=auth.jwt()->>'session_id' AND action=_action AND target=_target AND consumed_at IS NULL;
+ INSERT INTO public.account_step_up_approvals_v1(user_id,session_id,action,target,expires_at) VALUES(auth.uid(),(auth.jwt()->>'session_id')::uuid,_action,_target,now()+interval '2 minutes') RETURNING id INTO result; RETURN result; END $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_consume_v1(_action text, _target jsonb)
  RETURNS void
@@ -168,6 +181,7 @@ CREATE OR REPLACE FUNCTION public.account_security_consume_v1(_action text, _tar
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$ DECLARE approval uuid; BEGIN IF public.account_security_action_tables_v1(_action) IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='This action is unavailable pending exact-action review'; END IF; PERFORM public.account_security_require_v1(); SELECT id INTO approval FROM public.account_step_up_approvals_v1 WHERE user_id=auth.uid() AND session_id::text=auth.jwt()->>'session_id' AND action=_action AND target=_target AND consumed_at IS NULL AND expires_at>now() ORDER BY expires_at DESC LIMIT 1 FOR UPDATE; IF approval IS NULL THEN RAISE EXCEPTION 'Single-use approval required for exact action and target' USING ERRCODE='42501'; END IF; UPDATE public.account_step_up_approvals_v1 SET consumed_at=now(),consumed_transaction=txid_current() WHERE id=approval; END $function$
+
 ;
 CREATE OR REPLACE FUNCTION public.account_security_write_guard_v1()
  RETURNS trigger
@@ -182,10 +196,16 @@ AS $function$ DECLARE claims jsonb:=auth.jwt(); actor uuid:=auth.uid(); n jsonb;
  IF TG_TABLE_NAME NOT IN ('profiles','account_preferences_v1','account_privacy_requests_v1') AND EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=actor AND role::text IN ('admin','super_admin','moderator','content_manager','editor','sales_admin')) THEN
  governed:=EXISTS(SELECT 1 FROM public.account_step_up_approvals_v1 a WHERE a.user_id=actor AND a.session_id::text=claims->>'session_id' AND a.consumed_transaction=txid_current() AND a.consumed_at IS NOT NULL AND TG_TABLE_NAME=ANY(public.account_security_action_tables_v1(a.action)) AND position('PL/pgSQL function '||a.action||'(' IN call_stack)>0);
  owner_allowed:=public.account_security_owner_row_v1(TG_TABLE_NAME,TG_OP,n,o) OR (TG_TABLE_NAME='event_organizers' AND EXISTS(SELECT 1 FROM public.account_owner_operations_v1 ctx WHERE ctx.user_id=actor AND ctx.transaction_id=txid_current() AND ctx.action='events_upsert_organizer' AND (ctx.target->>'_organizer_id' IS NULL OR coalesce(n,o)->>'id'=ctx.target->>'_organizer_id') AND coalesce(n,o)->>'user_id'=actor::text) AND (TG_OP='INSERT' OR (n-ARRAY['name','bio','email','phone','website','avatar_url','social_links','updated_at'])=(o-ARRAY['name','bio','email','phone','website','avatar_url','social_links','updated_at'])));
- IF TG_TABLE_NAME='reels' AND TG_OP='UPDATE' AND position('PL/pgSQL function reels_bump_counter(' IN call_stack)>0 AND (n-ARRAY['likes_count','saves_count','updated_at'])=(o-ARRAY['likes_count','saves_count','updated_at']) THEN owner_allowed:=true; END IF; IF owner_allowed IS DISTINCT FROM TRUE AND NOT governed THEN RAISE EXCEPTION 'This write has no reviewed owner or exact-action mapping; use the governed workflow' USING ERRCODE='42501'; END IF;
+ IF TG_TABLE_NAME='reels' AND TG_OP='UPDATE' AND position('PL/pgSQL function reels_bump_counter(' IN call_stack)>0 AND (n-ARRAY['likes_count','saves_count','updated_at'])=(o-ARRAY['likes_count','saves_count','updated_at']) THEN owner_allowed:=true; END IF;
+IF TG_TABLE_NAME='events' AND TG_OP='UPDATE' AND position('PL/pgSQL function events_confirm_organizer_event(' IN call_stack)>0 AND n->>'id'=o->>'id' AND (n-ARRAY['organizer_confirmed_at','updated_at'])=(o-ARRAY['organizer_confirmed_at','updated_at']) AND EXISTS(SELECT 1 FROM public.events e WHERE e.id::text=o->>'id' AND (e.submitter_id=actor OR EXISTS(SELECT 1 FROM public.event_organizers eo WHERE eo.id=e.organizer_id AND eo.user_id=actor))) THEN owner_allowed:=true; END IF;
+IF TG_TABLE_NAME='jobs' AND TG_OP='UPDATE' AND position('PL/pgSQL function jobs_submit_for_review(' IN call_stack)>0 AND o->>'status' IN ('draft','rejected') AND n->>'status'='pending' AND n->>'moderation_status'='pending' AND n->>'rejection_reason' IS NULL AND (n-ARRAY['status','moderation_status','rejection_reason','updated_at'])=(o-ARRAY['status','moderation_status','rejection_reason','updated_at']) AND public.jobs_owns_employer((o->>'employer_id')::uuid,actor) IS TRUE THEN owner_allowed:=true; END IF;
+IF TG_TABLE_NAME='job_moderation_logs' AND TG_OP='INSERT' AND position('PL/pgSQL function jobs_submit_for_review(' IN call_stack)>0 AND n->>'actor_id'=actor::text AND n->>'action'='submitted_for_review' AND EXISTS(SELECT 1 FROM public.jobs j WHERE j.id::text=n->>'job_id' AND j.status='pending' AND j.moderation_status='pending' AND public.jobs_owns_employer(j.employer_id,actor) IS TRUE) THEN owner_allowed:=true; END IF;
+IF owner_allowed IS DISTINCT FROM TRUE AND NOT governed THEN RAISE EXCEPTION 'This write has no reviewed owner or exact-action mapping; use the governed workflow' USING ERRCODE='42501'; END IF;
  IF governed THEN PERFORM public.account_security_require_v1(); END IF;
  END IF;
  ELSIF claims->>'role' IN ('anon','authenticated') THEN RAISE EXCEPTION 'Active account required' USING ERRCODE='42501'; END IF;
  IF TG_OP='DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END $function$
+
+
 ;

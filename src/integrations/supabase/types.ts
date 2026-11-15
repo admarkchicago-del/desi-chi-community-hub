@@ -11025,6 +11025,16 @@ export type Database = {
       }
     }
     Functions: {
+      account_deals_ensure_prospect_v1: {
+        Args: {
+          _business_id: string
+          _note?: string
+          _priority?: number
+          _source?: string
+          _stage?: string
+        }
+        Returns: Json
+      }
       account_hub_module_summary_v1: {
         Args: { _module: string }
         Returns: Json

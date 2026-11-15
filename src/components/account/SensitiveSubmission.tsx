@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { installSubmissionPrompt, installSensitiveRpcBoundary, type RawRpc, type RpcResult, type SubmissionRequest } from "@/lib/account/sensitiveInvocation";
+import { installSubmissionPrompt, installSensitiveRpcBoundary, installSubmissionIdentity, type RawRpc, type RpcResult, type SubmissionRequest } from "@/lib/account/sensitiveInvocation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,19 +17,29 @@ export default function SensitiveSubmission() {
   const resolver = useRef<((value: RpcResult) => void) | null>(null);
   const generation = useRef(0);
   const active = useRef(false);
+  const pending = useRef<SubmissionRequest | null>(null);
   function close(result: RpcResult = { data: null, error: { message: "Protected action cancelled. No changes were made." } }) {
     generation.current += 1;
+    pending.current?.cancel(); pending.current = null;
     resolver.current?.(result); resolver.current = null; active.current = false;
     setRequest(null); setCode(""); setVerified(false); setBusy(false); setMessage("");
   }
   useEffect(() => {
+    const removeIdentity = installSubmissionIdentity(async () => {
+      const { data, error } = await supabase.auth.getSession();
+      const s = data.session;
+      if (error || !s) return null;
+      // Untrusted token claim is used only to cancel stale UI, never to authorize.
+      try { const claim = JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); return `${s.user.id}:${claim.session_id ?? "unsupported"}`; }
+      catch { return null; }
+    });
     const removeBoundary = installSensitiveRpcBoundary(supabase as unknown as { rpc: RawRpc });
     const removePrompt = installSubmissionPrompt((next) => {
       if (active.current) return Promise.resolve({ data: null, error: { message: "Finish or cancel the open protected action first." } });
-      active.current = true; setRequest(next); setVerified(false); setCode(""); setMessage("");
+      active.current = true; pending.current = next; setRequest(next); setVerified(false); setCode(""); setMessage("");
       return new Promise(resolve => { resolver.current = resolve; });
     });
-    return () => { close(); removePrompt(); removeBoundary(); };
+    return () => { close(); removePrompt(); removeBoundary(); removeIdentity(); };
   }, []);
   useEffect(() => { close(); }, [user?.id]);
   async function verify() {
@@ -49,8 +59,9 @@ export default function SensitiveSubmission() {
   async function submit() {
     if (!request || !verified || busy) return;
     setBusy(true); setVerified(false);
-    try { close(await request.submit()); }
-    catch { close({ data: null, error: { message: "The action result could not be confirmed. Check the current record before reopening; no automatic retry was made." } }); }
+    const version = generation.current;
+    try { const result = await request.submit(); if (generation.current === version) close(result); }
+    catch { if (generation.current === version) close({ data: null, error: { message: "The action result could not be confirmed. Check the current record before reopening; no automatic retry was made." } }); }
   }
   return <Dialog open={!!request} onOpenChange={open => { if (!open && !busy) close(); }}><DialogContent onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}>
     <DialogHeader><DialogTitle>{request?.label}</DialogTitle><DialogDescription>{request?.unavailable ?? "Confirm this exact action after authenticator verification."}</DialogDescription></DialogHeader>

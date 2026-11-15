@@ -45,3 +45,4 @@
 - Staging authenticated verification uses only the supported current-account session, exact-origin transport and scoped synthetic fixtures/roles with restoration; never persist Auth test accounts or credentials in evidence.
 - Human security uses the existing AuthProvider/client, verified live session/factor and authentication-method timestamps; privileged RPC approvals bind every canonical argument and are consumed transactionally, so refresh and client flags never confer step-up.
 - Assurance denies anything not TRUE; shared final-submit binds canonical typed args once, while row guards require exact executing action/effects or reviewed ownership. Unmapped nested/provider paths stay unavailable, preventing nullable, retry and blanket-staff bypasses.
+- Native owner exceptions require exact executing RPC and field delta; nested prospect effects use an ACL-private parent/target/session-bound helper, so consumed approvals cannot unlock standalone children.

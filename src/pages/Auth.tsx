@@ -68,15 +68,15 @@ const Auth = () => {
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({
+    try {
+    const { error } = await supabase.auth.signInWithPassword({
       email: parsed.data.email as string,
       password: parsed.data.password as string,
     });
-    setLoading(false);
     if (error) { toast.error("Unable to sign in. Check your credentials or account access."); return; }
-    toast.success("Welcome back!");
-    const path = data.user ? await resolvePostLoginPath(data.user.id, redirect) : redirect;
-    navigate(path, { replace: true });
+    // Navigation belongs to the verified AuthProvider identity effect, not a raw sign-in response.
+    } catch { toast.error("Unable to sign in. Check your credentials or account access."); }
+    finally { setLoading(false); }
   };
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -87,6 +87,7 @@ const Auth = () => {
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setLoading(true);
+    try {
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
@@ -95,10 +96,11 @@ const Auth = () => {
         data: { display_name: parsed.data.displayName },
       },
     });
-    setLoading(false);
-    if (error) toast.error(error.message);
+    if (error) setNotice(neutralEmailResponse);
     else if (data.session) setNotice("Account created. Your session is being verified.");
     else setNotice(neutralEmailResponse);
+    } catch { setNotice(neutralEmailResponse); }
+    finally { setLoading(false); }
   };
 
   async function emailAction(kind: "recovery" | "resend") {
@@ -123,7 +125,7 @@ const Auth = () => {
       sessionStorage.setItem("desiherald.auth.return",JSON.stringify({path:redirect,expires:Date.now()+600000}));
       const result = await lovable.auth.signInWithOAuth("google", {redirect_uri:callbackOrigin(window.location.origin)});
       if (result.error) {sessionStorage.removeItem("desiherald.auth.return"); setNotice("Google sign-in was cancelled or could not finish.");}
-    } catch {setNotice("Google sign-in could not finish.");}
+    } catch {sessionStorage.removeItem("desiherald.auth.return");setNotice("Google sign-in could not finish.");}
     finally {setLoading(false);}
   };
 

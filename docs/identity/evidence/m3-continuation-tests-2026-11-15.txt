@@ -1,0 +1,19 @@
+
+ RUN  v3.2.4 /dev-server
+
+ ✓ src/test/stagingTransportGuard.test.ts (4 tests) 15ms
+ ✓ src/test/accountAuthSafety.test.ts (13 tests) 7ms
+ ✓ src/test/sensitiveInvocation.test.ts (119 tests) 28ms
+stderr | src/test/accountSessionCleanup.test.tsx > logout purges private caches/subscriptions and discards late identity validation
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/test/accountSessionCleanup.test.tsx (1 test) 120ms
+ ✓ src/test/accountSecuritySqlReview.test.ts (20 tests) 5602ms
+ ✓ src/test/accountOwnerIntegrationSql.test.ts (12 tests) 5724ms
+
+ Test Files  6 passed (6)
+      Tests  169 passed (169)
+   Start at  05:13:16
+   Duration  6.41s (transform 234ms, setup 248ms, collect 608ms, tests 11.50s, environment 1.65s, prepare 481ms)
+

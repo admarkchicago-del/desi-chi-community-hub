@@ -99,6 +99,34 @@
       "when": 1794718554816,
       "tag": "0013_m3_target_key_count_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794719105483,
+      "tag": "0014_m3_atomic_prospect_and_approval_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1794719160196,
+      "tag": "0015_m3_native_owner_lifecycle_parity",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794719266441,
+      "tag": "0016_m3_owner_native_context_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794719376378,
+      "tag": "0017_m3_child_alias_integrity",
+      "breakpoints": true
     }
   ]
 }

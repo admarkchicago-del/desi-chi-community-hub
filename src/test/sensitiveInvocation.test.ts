@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { sensitiveOperations, bindSensitiveArguments } from "@/lib/account/sensitiveOperations";
-import { installSensitiveRpcBoundary, installSubmissionPrompt, invokeSensitive, type SubmissionRequest, type RawRpc } from "@/lib/account/sensitiveInvocation";
+import { installSensitiveRpcBoundary, installSubmissionPrompt, installSubmissionIdentity, invokeSensitive, type SubmissionRequest, type RawRpc } from "@/lib/account/sensitiveInvocation";
 let cleanup: (() => void) | undefined;
 afterEach(() => { cleanup?.(); cleanup = undefined; });
 const supported = Object.entries(sensitiveOperations).filter(([, m]) => !m.unavailable);
@@ -41,4 +41,38 @@ it("dynamic unknown staff operations are denied while reviewed reads remain nati
   expect((await client.rpc("admin_unknown_new_mutation", {})).error?.message).toContain("no reviewed");
   await client.rpc("admin_events_activation_overview", {});
   expect(rpc).toHaveBeenCalledTimes(1); remove();
+});
+it("deeply freezes captured nested payloads through approval and mutation", async () => {
+  let pending: SubmissionRequest | undefined;
+  cleanup = installSubmissionPrompt(async r => { pending = r; return { data: null, error: null }; });
+  const input = { _payload: { name: "original", nested: { list: ["one"] } } };
+  const raw = vi.fn(async () => ({ data: true, error: null }));
+  await invokeSensitive(raw, "admin_events_create_event", input);
+  input._payload.nested.list[0] = "changed";
+  if (!pending) throw new Error("No request");
+  expect(() => { (pending.args._payload as typeof input._payload).nested.list[0] = "tamper"; }).toThrow();
+  await pending.submit();
+  expect(raw).toHaveBeenNthCalledWith(2, "admin_events_create_event", { _payload: { name: "original", nested: { list: ["one"] } } });
+});
+it.each(["cancel", "session", "actor"])("denies %s change after approval without mutation", async kind => {
+  let who = "actor:session"; let pending: SubmissionRequest | undefined;
+  const remove = installSubmissionIdentity(async () => who);
+  cleanup = installSubmissionPrompt(async r => { pending = r; return { data: null, error: null }; });
+  const raw = vi.fn(async () => { if (kind === "cancel") pending?.cancel(); else who = kind === "session" ? "actor:other" : "other:session"; return { data: true, error: null }; });
+  try {
+    await invokeSensitive(raw, "admin_event_clear_featured", { _event_id: "one" });
+    if (!pending) throw new Error("No request");
+    expect((await pending.submit()).error).not.toBeNull(); expect(raw).toHaveBeenCalledTimes(1);
+  } finally { remove(); }
+});
+it("cancel before submission and thrown transport errors never retry", async () => {
+  let pending: SubmissionRequest | undefined;
+  cleanup = installSubmissionPrompt(async r => { pending = r; return { data: null, error: null }; });
+  const raw = vi.fn(async () => { throw new Error("private transport detail"); });
+  await invokeSensitive(raw, "admin_event_clear_featured", { _event_id: "one" });
+  if (!pending) throw new Error("No request"); pending.cancel(); await pending.submit(); expect(raw).not.toHaveBeenCalled();
+  await invokeSensitive(raw, "admin_event_clear_featured", { _event_id: "two" });
+  if (!pending) throw new Error("No request");
+  const result = await pending.submit(); expect(result.error?.message).not.toContain("private transport detail");
+  await pending.submit(); expect(raw).toHaveBeenCalledTimes(1);
 });

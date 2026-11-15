@@ -1,0 +1,4 @@
+DO $migration$ DECLARE d text; BEGIN IF md5(pg_get_functiondef('public.account_deals_ensure_prospect_v1(uuid,text,integer,text,text)'::regprocedure)) IS DISTINCT FROM '76911507e890e3d905ec857fcbbaa7ee' THEN RAISE EXCEPTION 'Child definition changed'; END IF;
+SELECT pg_get_functiondef('public.account_deals_ensure_prospect_v1(uuid,text,integer,text,text)'::regprocedure) INTO d;
+d:=replace(d,'public.account_step_up_approvals_v1 a WHERE a.user_id','public.account_step_up_approvals_v1 approval_row WHERE approval_row.user_id');
+d:=replace(d,'AND a.session_id::text','AND approval_row.session_id::text'); d:=replace(d,'AND a.consumed_transaction','AND approval_row.consumed_transaction');d:=replace(d,'AND a.consumed_at','AND approval_row.consumed_at');d:=replace(d,'AND a.action IN','AND approval_row.action IN');d:=replace(d,'AND a.target->>','AND approval_row.target->>');d:=replace(d,'||a.action||', '||approval_row.action||'); EXECUTE d; END $migration$;

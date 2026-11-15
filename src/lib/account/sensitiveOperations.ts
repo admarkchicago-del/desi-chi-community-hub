@@ -189,7 +189,7 @@ export const sensitiveOperations: Record<string,Operation> = {
       "_assignee"
     ],
     "defaults": {},
-    "unavailable": "Calls a nested protected prospect operation; child-action approval mapping is not implemented.",
+    "unavailable": null,
     "tables": [
       "admin_audit_log",
       "deals_business_activation"
@@ -256,7 +256,7 @@ export const sensitiveOperations: Record<string,Operation> = {
       "_note": null,
       "_next_follow_up": null
     },
-    "unavailable": "Calls a nested protected prospect operation; child-action approval mapping is not implemented.",
+    "unavailable": null,
     "tables": [
       "admin_audit_log",
       "deals_business_activation",
