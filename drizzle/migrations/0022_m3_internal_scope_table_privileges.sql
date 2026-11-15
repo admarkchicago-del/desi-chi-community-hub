@@ -1,0 +1,5 @@
+REVOKE ALL ON public.account_step_up_approvals_v1, public.account_claim_role_scope_v1, public.account_event_import_scope_v1 FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.account_step_up_approvals_v1, public.account_claim_role_scope_v1, public.account_event_import_scope_v1 TO service_role;
+DO $m$ BEGIN
+ IF has_table_privilege('authenticated','public.account_step_up_approvals_v1','SELECT,INSERT,UPDATE,DELETE,TRUNCATE') OR has_table_privilege('authenticated','public.account_claim_role_scope_v1','SELECT,INSERT,UPDATE,DELETE,TRUNCATE') OR has_table_privilege('authenticated','public.account_event_import_scope_v1','SELECT,INSERT,UPDATE,DELETE,TRUNCATE') OR has_table_privilege('anon','public.account_step_up_approvals_v1','SELECT,INSERT,UPDATE,DELETE,TRUNCATE') THEN RAISE EXCEPTION 'Internal scope privileges remain'; END IF;
+END $m$;

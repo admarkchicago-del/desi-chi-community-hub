@@ -1,4 +1,4 @@
--- Applied staging definitions after 0021; LOCAL synthetic schema only, not provider MFA.
+-- Applied staging definitions after 0023; LOCAL synthetic schema only, not provider MFA.
 CREATE OR REPLACE FUNCTION public.account_security_session_valid_v1()
  RETURNS boolean
  LANGUAGE sql
@@ -478,7 +478,7 @@ BEGIN
  PERFORM public.account_security_consume_v1('admin_events_import_stage',jsonb_build_object('_rows',_rows,'_source',_source));
  IF public.is_events_staff(auth.uid()) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
  IF jsonb_typeof(_rows) IS DISTINCT FROM 'array' OR jsonb_array_length(_rows)>200 THEN RAISE EXCEPTION 'Invalid batch' USING ERRCODE='22023'; END IF;
- source_kind:=coalesce(nullif(_source,'')::public.event_import_source,'manual');
+ IF (_source = ANY(enum_range(NULL::public.event_import_source)::text[])) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'Invalid import source' USING ERRCODE='22023'; END IF; source_kind:=_source::public.event_import_source;
  SELECT id INTO aid FROM public.account_step_up_approvals_v1 WHERE user_id=auth.uid() AND session_id::text=auth.jwt()->>'session_id' AND action='admin_events_import_stage' AND target=jsonb_build_object('_rows',_rows,'_source',_source) AND consumed_transaction=txid_current() ORDER BY consumed_at DESC LIMIT 1;
  IF aid IS NULL THEN RAISE EXCEPTION 'Exact approved batch required' USING ERRCODE='42501'; END IF;
  FOR row_json IN SELECT jsonb_array_elements(_rows) LOOP

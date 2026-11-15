@@ -155,6 +155,20 @@
       "when": 1794781162050,
       "tag": "0021_m3_native_contract_boolean_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794781294813,
+      "tag": "0022_m3_internal_scope_table_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794781459089,
+      "tag": "0023_m3_import_source_validation",
+      "breakpoints": true
     }
   ]
 }
