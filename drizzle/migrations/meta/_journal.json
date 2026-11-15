@@ -134,6 +134,20 @@
       "when": 1794720014137,
       "tag": "0018_m3_partial_import_private_row_contract",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794720146452,
+      "tag": "0019_m3_native_claim_role_contract",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794720178622,
+      "tag": "0020_m3_native_renewal_owner_parity",
+      "breakpoints": true
     }
   ]
 }

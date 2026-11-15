@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_claim_role_scope_v1: {
+        Row: {
+          action: string
+          actor_id: string
+          business_id: string
+          claim_id: string | null
+          new_owner_id: string
+          session_id: string
+          transaction_id: number
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          business_id: string
+          claim_id?: string | null
+          new_owner_id: string
+          session_id: string
+          transaction_id: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          business_id?: string
+          claim_id?: string | null
+          new_owner_id?: string
+          session_id?: string
+          transaction_id?: number
+        }
+        Relationships: []
+      }
       account_event_import_scope_v1: {
         Row: {
           actor_id: string

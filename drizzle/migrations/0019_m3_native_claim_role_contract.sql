@@ -1,0 +1,31 @@
+CREATE TABLE public.account_claim_role_scope_v1 (actor_id uuid NOT NULL,session_id uuid NOT NULL,transaction_id bigint NOT NULL,action text NOT NULL,business_id uuid NOT NULL,claim_id uuid,new_owner_id uuid NOT NULL,PRIMARY KEY(actor_id,session_id,transaction_id));
+GRANT ALL ON public.account_claim_role_scope_v1 TO service_role;
+ALTER TABLE public.account_claim_role_scope_v1 ENABLE ROW LEVEL SECURITY;
+DO $m$ DECLARE d text; BEGIN
+ SELECT pg_get_functiondef('public.admin_claim_approve(uuid,text,boolean)'::regprocedure) INTO d;
+ IF md5(d)<>'e14114e12478a5fb3ad8163623e0141f' THEN RAISE EXCEPTION 'Unexpected claim definition'; END IF;
+ d:=replace(d,'BEGIN RAISE EXCEPTION USING ERRCODE=''42501'',MESSAGE=''This operation is unavailable pending exact-action, nested effect or staging activation review'';','BEGIN');
+ d:=replace(d,'  prev_owner uuid;', '  prev_owner uuid; prior_business text:=current_setting(''app.bypass_business_guard'',true); prior_claim text:=current_setting(''app.claim_rpc'',true);');
+ d:=replace(d,'  SELECT * INTO c FROM public.business_claims WHERE id = _claim_id FOR UPDATE;', '  SELECT business_id INTO prev_owner FROM public.business_claims WHERE id=_claim_id; PERFORM 1 FROM public.businesses WHERE id=prev_owner FOR UPDATE; PERFORM 1 FROM public.business_claims WHERE business_id=prev_owner ORDER BY id FOR UPDATE; SELECT * INTO c FROM public.business_claims WHERE id=_claim_id FOR UPDATE; IF c.business_id IS DISTINCT FROM prev_owner THEN RAISE EXCEPTION ''Claim graph changed'' USING ERRCODE=''42501''; END IF;');
+ d:=replace(d,'  INSERT INTO public.user_roles (user_id, role)', '  INSERT INTO public.account_claim_role_scope_v1 VALUES(uid,(auth.jwt()->>''session_id'')::uuid,txid_current(),''admin_claim_approve'',c.business_id,c.id,c.user_id); INSERT INTO public.user_roles (user_id, role)');
+ d:=replace(d,'  RETURN c;', '  DELETE FROM public.account_claim_role_scope_v1 WHERE actor_id=uid AND session_id::text=auth.jwt()->>''session_id'' AND transaction_id=txid_current(); PERFORM set_config(''app.bypass_business_guard'',coalesce(prior_business,''''),true); PERFORM set_config(''app.claim_rpc'',coalesce(prior_claim,''''),true); RETURN c;');
+ EXECUTE d;
+ SELECT pg_get_functiondef('public.admin_transfer_business_ownership(uuid,uuid,text,uuid)'::regprocedure) INTO d;
+ IF md5(d)<>'6175fcd52b0c167104f9c38cbbf720d8' THEN RAISE EXCEPTION 'Unexpected transfer definition'; END IF;
+ d:=replace(d,'BEGIN RAISE EXCEPTION USING ERRCODE=''42501'',MESSAGE=''This operation is unavailable pending exact-action, nested effect or staging activation review'';','BEGIN');
+ d:=replace(d,'prev uuid;', 'prev uuid; prior_business text:=current_setting(''app.bypass_business_guard'',true);');
+ d:=replace(d,'  prev := b.owner_id;', '  PERFORM 1 FROM public.business_claims WHERE business_id=_business_id ORDER BY id FOR UPDATE; IF _claim_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.business_claims WHERE id=_claim_id AND business_id=_business_id AND user_id=_new_owner_id) THEN RAISE EXCEPTION ''Claim graph mismatch'' USING ERRCODE=''42501''; END IF; prev := b.owner_id;');
+ d:=replace(d,'  INSERT INTO public.user_roles (user_id, role)', '  INSERT INTO public.account_claim_role_scope_v1 VALUES(uid,(auth.jwt()->>''session_id'')::uuid,txid_current(),''admin_transfer_business_ownership'',_business_id,_claim_id,_new_owner_id); INSERT INTO public.user_roles (user_id, role)');
+ d:=replace(d,'  RETURN b;', '  DELETE FROM public.account_claim_role_scope_v1 WHERE actor_id=uid AND session_id::text=auth.jwt()->>''session_id'' AND transaction_id=txid_current(); PERFORM set_config(''app.bypass_business_guard'',coalesce(prior_business,''''),true); RETURN b;');
+ EXECUTE d;
+ SELECT pg_get_functiondef('public.account_security_action_tables_v1(text)'::regprocedure) INTO d;
+ IF position('WHEN ''admin_claim_approve''' IN d)>0 OR position('WHEN ''admin_transfer_business_ownership''' IN d)>0 THEN RAISE EXCEPTION 'Unexpected mapping'; END IF;
+ EXECUTE replace(d,'WHEN ''admin_deals_assign_prospect''', 'WHEN ''admin_claim_approve'' THEN ARRAY[''admin_audit_log'',''business_claims'',''business_ownership_events'',''businesses'',''user_roles'']::text[] WHEN ''admin_transfer_business_ownership'' THEN ARRAY[''admin_audit_log'',''business_ownership_events'',''businesses'',''user_roles'']::text[] WHEN ''admin_deals_assign_prospect''');
+ SELECT pg_get_functiondef('public.account_security_write_guard_v1()'::regprocedure) INTO d;
+ IF md5(d)<>'245d88c5a89342c2061bb506ea428adf' THEN RAISE EXCEPTION 'Unexpected guard definition'; END IF;
+ d:=replace(d, 'IF TG_TABLE_NAME=''user_roles'' AND claims->>''role''=''authenticated'' THEN RAISE EXCEPTION ''Role changes require a governed server workflow'' USING ERRCODE=''42501''; END IF;', $c$IF TG_TABLE_NAME='user_roles' AND claims->>'role'='authenticated' THEN
+ IF TG_OP<>'INSERT' THEN RAISE EXCEPTION 'Role changes require a governed server workflow' USING ERRCODE='42501'; END IF;
+ n:=to_jsonb(NEW);
+ IF n->>'role' IS DISTINCT FROM 'business_owner' OR NOT EXISTS(SELECT 1 FROM public.account_claim_role_scope_v1 ctx JOIN public.businesses b ON b.id=ctx.business_id JOIN public.account_step_up_approvals_v1 a ON a.user_id=ctx.actor_id AND a.session_id=ctx.session_id AND a.action=ctx.action AND a.consumed_transaction=ctx.transaction_id AND a.consumed_at IS NOT NULL WHERE ctx.actor_id=actor AND ctx.session_id::text=claims->>'session_id' AND ctx.transaction_id=txid_current() AND ctx.new_owner_id::text=n->>'user_id' AND b.owner_id=ctx.new_owner_id AND position('PL/pgSQL function '||ctx.action||'(' IN call_stack)>0 AND ((ctx.action='admin_claim_approve' AND a.target->>'_claim_id'=ctx.claim_id::text AND EXISTS(SELECT 1 FROM public.business_claims c WHERE c.id=ctx.claim_id AND c.business_id=ctx.business_id AND c.user_id=ctx.new_owner_id AND c.status='approved' AND c.reviewed_by=actor) AND public.has_claim_permission(actor,'approve_claims') IS TRUE) OR (ctx.action='admin_transfer_business_ownership' AND a.target->>'_business_id'=ctx.business_id::text AND a.target->>'_new_owner_id'=ctx.new_owner_id::text AND public.has_claim_permission(actor,'revoke_business_ownership') IS TRUE))) THEN RAISE EXCEPTION 'Role changes require an exact native ownership effect' USING ERRCODE='42501'; END IF; PERFORM public.account_security_require_v1(); END IF;$c$);
+ EXECUTE d;
+END $m$;
