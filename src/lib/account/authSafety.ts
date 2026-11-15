@@ -34,3 +34,14 @@ export function recoveryIdentity(claims: Record<string, unknown> | undefined, us
 export function recentMfa(amr: unknown, now: number): boolean {
   return Array.isArray(amr) && amr.some((entry) => entry?.method === "totp" && Number.isFinite(entry.timestamp) && entry.timestamp <= now && now - entry.timestamp <= 600);
 }
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Local session matching only (never authorization): the provider session id inside an access token. */
+export function sessionIdFromAccessToken(token: unknown): string | null {
+  if (typeof token !== "string") return null;
+  const part = token.split(".")[1];
+  if (!part) return null;
+  try {
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")));
+    return typeof json?.session_id === "string" && UUID_RE.test(json.session_id) ? json.session_id : null;
+  } catch { return null; }
+}

@@ -1,10 +1,10 @@
+import { toast } from "sonner";
 import { ReactNode } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import type { Action, Resource } from "@/lib/admin/permissions";
 
 type Requires = { resource: Resource; action?: Action };
@@ -17,7 +17,7 @@ export default function AdminRoute({
   /** Optional capability check. Falls back to the staff-level gate. */
   requires?: Requires;
 }) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const { isStaff, can, loading } = useAdminPermissions();
 
   if (authLoading || loading) {
@@ -57,8 +57,8 @@ export default function AdminRoute({
               variant="outline"
               className="w-full"
               onClick={async () => {
-                await supabase.auth.signOut();
-                window.location.href = "/auth?redirect=/admin";
+                try { await signOut(); window.location.href = "/auth?redirect=/admin"; }
+                catch { toast.error("Signed out in this tab, but sign-out could not be confirmed with the server."); }
               }}
             >
               Sign in with a different account

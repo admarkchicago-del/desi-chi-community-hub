@@ -20,7 +20,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.events WHERE id=event AND organizer_confirmed_at IS NOT NULL) THEN RAISE EXCEPTION 'Owner confirmation absent'; END IF; passed:=passed+1;
  denied:=false; BEGIN UPDATE public.jobs SET status='approved' WHERE id=job; EXCEPTION WHEN SQLSTATE '42501' THEN denied:=true; WHEN OTHERS THEN IF SQLERRM='Only draft or rejected jobs can be edited directly' THEN denied:=true; ELSE RAISE; END IF; END;
  RESET ROLE; IF EXISTS(SELECT 1 FROM public.jobs WHERE id=job AND status='approved') THEN RAISE EXCEPTION 'Direct publication accepted'; END IF; SET LOCAL ROLE authenticated; passed:=passed+1;
- denied:=false; BEGIN PERFORM public.admin_deals_assign_prospect(business,NULL); EXCEPTION WHEN SQLSTATE '42501' THEN denied:=true; END;
+ denied:=false; BEGIN PERFORM public.admin_deals_assign_prospect(business,NULL); EXCEPTION WHEN SQLSTATE '42501' THEN denied:=true; WHEN OTHERS THEN IF SQLERRM='Not authorized' AND NOT staff THEN denied:=true; ELSE RAISE; END IF; END;
  IF NOT denied THEN RAISE EXCEPTION 'Low assurance parent accepted'; END IF; passed:=passed+1;
  denied:=false; BEGIN PERFORM public.account_deals_ensure_prospect_v1(business,NULL,NULL,NULL,'directory'); EXCEPTION WHEN SQLSTATE '42501' THEN denied:=true; END;
  IF NOT denied THEN RAISE EXCEPTION 'Standalone child accepted'; END IF; passed:=passed+1;

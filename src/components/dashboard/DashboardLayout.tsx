@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { Bell, LogOut, User as UserIcon } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -18,7 +19,7 @@ export default function DashboardLayout() {
   const initials = (user?.user_metadata?.display_name || user?.email || "U")
     .split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((s: string) => s[0]?.toUpperCase()).join("");
 
-  const handleSignOut = async () => { await signOut(); navigate("/"); };
+  const handleSignOut = async () => { try { await signOut(); } catch { toast.error("Signed out in this tab. Sign-out could not be confirmed with the server; sign out again when online."); } navigate("/"); };
 
   return (
     <DashboardRoute>

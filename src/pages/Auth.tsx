@@ -6,7 +6,7 @@ import { Shield } from "lucide-react";
 import { Mail, Lock, User as UserIcon, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { useAuth } from "@/hooks/useAuth";
+import { beginExplicitSignIn, useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,6 +69,7 @@ const Auth = () => {
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setLoading(true);
     try {
+    beginExplicitSignIn();
     const { error } = await supabase.auth.signInWithPassword({
       email: parsed.data.email as string,
       password: parsed.data.password as string,
@@ -122,6 +123,7 @@ const Auth = () => {
     if (import.meta.env.VITE_SUPABASE_PROJECT_ID === "aixgvkpakcwjudcrofxb") { setNotice("Google sign-in is disabled in isolated staging."); return; }
     setLoading(true);
     try {
+      beginExplicitSignIn();
       sessionStorage.setItem("desiherald.auth.return",JSON.stringify({path:redirect,expires:Date.now()+600000}));
       const result = await lovable.auth.signInWithOAuth("google", {redirect_uri:callbackOrigin(window.location.origin)});
       if (result.error) {sessionStorage.removeItem("desiherald.auth.return"); setNotice("Google sign-in was cancelled or could not finish.");}

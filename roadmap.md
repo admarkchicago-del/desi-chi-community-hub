@@ -1,9 +1,9 @@
 # Prompt 3 bounded continuation — November 15, 2026
-- [ ] Atomic partial Events batch import and exact private child contract.
-- [ ] Narrow native claim/transfer role insert contract and concurrency graph.
-- [ ] Native owner renewal parity and remaining reviewed lifecycle corrections.
-- [ ] Auth event ordering, denial cleanup, recovery cancellation/session freshness and focused tests.
-- [ ] Hosted rollback checks, comparable Auth fingerprints, catalog/evidence/status and cleanup.
+- [x] Atomic partial Events batch import and exact private child contract.
+- [x] Narrow native claim/transfer role insert contract and concurrency graph.
+- [x] Native owner renewal parity and remaining reviewed lifecycle corrections.
+- [x] Auth event ordering, denial cleanup, recovery cancellation/session freshness and focused tests.
+- [x] Hosted rollback checks, comparable Auth fingerprints, catalog/evidence/status and cleanup.
 - [ ] Real provider acceptance — blocked: supported no-delivery disposable session approval unavailable; do not retry workaround.
 
 # Public desktop typography

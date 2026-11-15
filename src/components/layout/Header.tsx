@@ -36,7 +36,7 @@ const Header = () => {
   const { pathname } = useLocation();
   const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
-  const handleSignOut = async () => { await signOut(); navigate("/"); };
+  const handleSignOut = async () => { try { await signOut(); } catch { toast.error("Signed out in this tab. Sign-out could not be confirmed with the server; sign out again when online."); } navigate("/"); };
 
   const isEventsPage = pathname.startsWith("/events") || pathname.startsWith("/organizer/events") || pathname.startsWith("/admin/events");
   const isJobsPage = pathname.startsWith("/jobs") || pathname.startsWith("/employer") || pathname.startsWith("/admin/jobs");

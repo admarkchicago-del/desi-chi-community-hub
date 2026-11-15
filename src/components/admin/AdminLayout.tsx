@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -93,7 +94,7 @@ function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
             <DropdownMenuItem asChild><Link to="/admin/audit">Audit log</Link></DropdownMenuItem>
             <DropdownMenuItem asChild><Link to="/admin/settings">Settings</Link></DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => signOut()} className="text-rose-600">
+            <DropdownMenuItem onClick={() => { signOut().catch(() => toast.error("Signed out in this tab. Sign-out could not be confirmed with the server; sign out again when online.")); }} className="text-rose-600">
               <LogOut className="h-4 w-4" /> Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>

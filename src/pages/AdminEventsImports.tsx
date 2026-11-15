@@ -20,7 +20,7 @@ export default function AdminEventsImports() {
   const [tab, setTab] = useState("csv");
   const [csvRows, setCsvRows] = useState<any[]>([]);
   const [importing, setImporting] = useState(false);
-  const [result, setResult] = useState<{ created: number; skipped: number; duplicates_flagged: number; results: any[] } | null>(null);
+  const [result, setResult] = useState<{ created: number; skipped: number; duplicates_flagged: number; failed: { row: number; title: string; error: string }[] } | null>(null);
   const dailyLimit = BATCH_LIMIT;
 
   const handleCsv = (file: File) => {
@@ -54,17 +54,20 @@ export default function AdminEventsImports() {
     }));
     try {
       const res = await stageImport(rows, "csv");
-      setResult(res);
+      // Partial success: each failed row is reported separately with a minimal reason.
+      const failed = (Array.isArray(res.results) ? res.results : [])
+        .filter((r: any) => r && r.ok === false && Number.isInteger(r.index))
+        .map((r: any) => ({ row: r.index + 1, title: String(rows[r.index]?.title ?? "Untitled"), error: typeof r.error === "string" ? r.error : "This event could not be imported." }));
+      setResult({ created: res.created, skipped: res.skipped, duplicates_flagged: res.duplicates_flagged, failed });
       toast.success(`${res.created} events staged as drafts`, {
-        description: res.duplicates_flagged
-          ? `${res.duplicates_flagged} flagged as possible duplicates. Nothing is published until it passes review.`
-          : "Nothing is published until it passes review.",
+        description: `${res.skipped ? `${res.skipped} not imported — see each row below. ` : ""}${res.duplicates_flagged ? `${res.duplicates_flagged} flagged as possible duplicates. ` : ""}Nothing is published until it passes review.`,
       });
       setCsvRows([]);
     } catch (e) {
       toast.error(eventErrorMessage(e));
+    } finally {
+      setImporting(false);
     }
-    setImporting(false);
   };
 
 
@@ -92,10 +95,10 @@ export default function AdminEventsImports() {
               <span>{result.duplicates_flagged} possible duplicates</span>
               <span>{result.skipped} skipped</span>
             </div>
-            {result.skipped > 0 && (
-              <ul className="text-xs text-amber-600 space-y-1">
-                {result.results.filter((r: any) => r.error).slice(0, 5).map((r: any, i: number) => (
-                  <li key={i} className="flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />{r.title}: {r.error}</li>
+            {result.failed.length > 0 && (
+              <ul aria-label="Events that were not imported" className="text-xs text-destructive space-y-1">
+                {result.failed.map((r) => (
+                  <li key={r.row} className="flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />Row {r.row} ({r.title}): {r.error}</li>
                 ))}
               </ul>
             )}
