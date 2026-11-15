@@ -55,7 +55,7 @@ beforeAll(async () => {
     CREATE TABLE public.event_imports(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,source public.event_import_source,payload jsonb,status public.event_import_status DEFAULT 'pending',imported_count int DEFAULT 0);
     CREATE FUNCTION public.events_slugify(text) RETURNS text LANGUAGE sql IMMUTABLE AS $$SELECT lower(regexp_replace($1,'[^a-zA-Z0-9]+','-','g'))$$;
     CREATE FUNCTION public.events_duplicate_candidates(text,timestamptz,text) RETURNS TABLE(id uuid) LANGUAGE sql AS $$SELECT e.id FROM public.events e WHERE e.title=$1 AND e.starts_at=$2$$;
-    CREATE TABLE public.classifieds_listings(id uuid PRIMARY KEY,seller_id uuid NOT NULL,status public.classified_status,expires_at timestamptz,expired_at timestamptz,renewed_at timestamptz,renewal_count int NOT NULL DEFAULT 0,updated_at timestamptz,published_at timestamptz,title text);
+    CREATE TABLE public.classifieds_listings(id uuid PRIMARY KEY,seller_id uuid NOT NULL,status public.classified_status,expires_at timestamptz,expired_at timestamptz,renewed_at timestamptz,renewal_count int NOT NULL DEFAULT 0,updated_at timestamptz,published_at timestamptz,title text,description text,search_vector tsvector GENERATED ALWAYS AS (to_tsvector('english',coalesce(title,'')||' '||coalesce(description,''))) STORED);
     CREATE FUNCTION public.marketplace_listing_duration_days(uuid) RETURNS int LANGUAGE sql AS $$SELECT 30$$;
     CREATE TABLE public.employers(id uuid PRIMARY KEY,owner_id uuid);
     CREATE TABLE public.jobs(id uuid PRIMARY KEY,employer_id uuid,status text,moderation_status text,rejection_reason text,expires_at timestamptz,renewed_at timestamptz,renew_count int NOT NULL DEFAULT 0,updated_at timestamptz,title text);
@@ -64,9 +64,7 @@ beforeAll(async () => {
     INSERT INTO auth.users VALUES('${staff}',NULL),('${claimant}',NULL),('${rival}',NULL);
     INSERT INTO auth.sessions VALUES('${sidA}','${staff}',NULL,'${factor}','aal2'),('${sidB}','${staff}',NULL,'${factor}','aal2');
     INSERT INTO auth.mfa_factors VALUES('${factor}','${staff}','verified');`);
-  const fixture = readFileSync("src/test/fixtures/m3NativeContractsApplied.sql", "utf8")
-    // Local stubs above replace these hosted helpers; skip redefining has_role-dependent bodies only where identical.
-    ;
+  const fixture = readFileSync("src/test/fixtures/m3NativeContractsApplied.sql", "utf8");
   await db.exec(fixture);
   for (const t of guarded) await db.exec(`CREATE TRIGGER account_security_write_guard_v1 BEFORE INSERT OR UPDATE OR DELETE ON public.${t} FOR EACH ROW EXECUTE FUNCTION public.account_security_write_guard_v1();`);
 }, 60000);
@@ -250,6 +248,14 @@ describe("events batch partial import (explicit user decision, synthetic assuran
     await db.exec("ROLLBACK");
     await as(null);
     expect(await count("SELECT count(*) FROM public.event_imports")).toBe(1);
+  });
+  it("an unrecognised import source rejects the whole batch and keeps the approval unconsumed", async () => {
+    await as(staff, { fresh: true });
+    await approve("admin_events_import_stage", { _rows: rows, _source: "manual" });
+    await expect(db.exec(`SELECT public.admin_events_import_stage('${JSON.stringify(rows)}'::jsonb,'manual')`)).rejects.toMatchObject({ code: "22023" });
+    await as(null);
+    expect(await count("SELECT count(*) FROM public.events")).toBe(0);
+    expect(await count("SELECT count(*) FROM public.account_step_up_approvals_v1 WHERE consumed_at IS NULL")).toBe(1);
   });
   it("native staff removal after approval rolls back the whole batch", async () => {
     await as(staff, { fresh: true });

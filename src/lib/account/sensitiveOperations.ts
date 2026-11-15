@@ -35,7 +35,7 @@ export const sensitiveOperations: Record<string,Operation> = {
       "_notes": null,
       "_allow_transfer": false
     },
-    "unavailable": "Ownership approval assigns roles; a governed role-assignment workflow is not implemented.",
+    "unavailable": null,
     "tables": [
       "admin_audit_log",
       "business_claims",
@@ -473,7 +473,7 @@ export const sensitiveOperations: Record<string,Operation> = {
     "defaults": {
       "_source": "manual"
     },
-    "unavailable": "Batch import calls nested protected creation; atomic child-action approval mapping is not implemented.",
+    "unavailable": null,
     "tables": [
       "event_imports"
     ]
@@ -1438,7 +1438,7 @@ export const sensitiveOperations: Record<string,Operation> = {
     "defaults": {
       "_claim_id": null
     },
-    "unavailable": "Ownership transfer assigns roles; a governed role-assignment workflow is not implemented.",
+    "unavailable": null,
     "tables": [
       "admin_audit_log",
       "business_ownership_events",
@@ -2040,5 +2040,9 @@ export function bindSensitiveArguments(action:string,input:Record<string,unknown
  if(mapping.unavailable) throw new Error(mapping.unavailable);
  if(Object.keys(input).some(key=>!mapping.keys.includes(key))) throw new Error("The submitted fields do not match the reviewed action.");
  if(mapping.required.some(key=>input[key]===undefined)) throw new Error("Required action fields are missing.");
- return JSON.parse(JSON.stringify({...mapping.defaults,...input})) as Record<string,unknown>;
+ // Undefined optional fields fall back to the reviewed default; they must never drop a canonical key.
+ const defined=Object.fromEntries(Object.entries(input).filter(([,value])=>value!==undefined));
+ const bound={...mapping.defaults,...defined};
+ if(mapping.keys.some(key=>!(key in bound))) throw new Error("Required action fields are missing.");
+ return JSON.parse(JSON.stringify(bound)) as Record<string,unknown>;
 }
