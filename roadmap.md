@@ -4,7 +4,7 @@
 - [x] Native owner renewal parity and remaining reviewed lifecycle corrections.
 - [x] Auth event ordering, denial cleanup, recovery cancellation/session freshness and focused tests.
 - [x] Hosted rollback checks, comparable Auth fingerprints, catalog/evidence/status and cleanup.
-- [ ] Real provider acceptance — blocked: supported no-delivery disposable session approval unavailable; do not retry workaround.
+- [ ] Real provider acceptance — approved specific disposable-account session obtained on November 15 at 23:01 UTC; provider getUser passes, but bridge has no session_id/aal/amr. Waiting for user-performed password sign-in in staging before MFA/recovery/revocation. Preserve test account until verification and authorized cleanup finish; never use retained account.
 
 # Public desktop typography
 - [x] Directory image repair: uploader/staff SELECT restored, persisted owner Photos and listing-scoped staff review; 527 isolated tests, desktop/390 fixture checks and real-service synthetic draft upload/reload/private review/processing passed. QA stays draft; eligible-public behavior is isolated SQL evidence only. See Directory image repair closeout.
