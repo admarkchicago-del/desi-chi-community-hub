@@ -148,6 +148,13 @@
       "when": 1794720178622,
       "tag": "0020_m3_native_renewal_owner_parity",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794781162050,
+      "tag": "0021_m3_native_contract_boolean_integrity",
+      "breakpoints": true
     }
   ]
 }
