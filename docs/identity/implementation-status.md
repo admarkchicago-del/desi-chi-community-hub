@@ -6,7 +6,7 @@ Baseline timestamp: 2026-11-14 UTC. Current target: isolated staging project cd5
 | --- | --- | --- | --- |
 | 1 | Completed (historical): documentation/read-only baseline on source | Documentation checks only | Historical: at that time no isolated target existed |
 | 2 | Applied on staging only: drizzle 0000 + 0002 (portable M0), 0001 (staging-only); four legacy ticket routes gated in code; user migration 0003 preserved | DB role harness 116/116; anon HTTP 16/16; real-session HTTP 126/126 + 4 regression checks; signed-in owner/admin UI and role removal pass | Prompt 2 verification complete on staging; source/live untouched; not promoted |
-| 3 | Partial implementation applied: 0004–0006, account/security, safe auth/recovery and step-up | 17 focused unit checks; 12 preflight; 64 real bridge HTTP checks; account/preference/mobile/zero-fetch/recovery-denial UI | NOT complete: disposable-account approval unavailable, bridge omits session/assurance, genuine MFA/lifecycle/replay/revocation tests pending |
+| 3 | Partial implementation applied: 0004–0008, account/security, safe auth/recovery and step-up | Prior 64 real bridge HTTP checks/UI; review: 39 rollback-only staging SQL checks, 37 focused tests, 12 preflight | NOT complete: staff personal-write classification, 78 unsupported sensitive RPC adapters, direct-provider enforcement/retention implementation; additionally genuine MFA/lifecycle/revocation tests pending |
 | 4–13 | Not started | Not run | Prompt 3 exits not met; not authorized |
 | 14–16 | Deferred optional releases | Not run | Separate admission/payment/ranking approval; no activation |
 
@@ -16,12 +16,19 @@ Prompt 1 changed only Markdown under docs/identity on the source baseline. Its s
 ## Current authorization: Prompt 3 — 2026-11-15
 See evidence/m3-account-security-2026-11-15.md for exact implemented/applied/tested/unverified boundaries, actual errors and portability review. Historical Prompt 2 ceilings below describe that phase, not current authorization.
 
+### Prominent remaining implementation gaps — NOT just test-account blockers
+- Global staff-membership write classification blocks legitimate personal writes outside the three account exemptions. Exact action/resource/table classification and reviewed server workflows are **not implemented**. Keep fail-closed guards; no permissive workaround authorized.
+- Exact inventory: `evidence/m3-review-coverage-2026-11-15.md` and companion applied-definition JSON enumerate **79 RPC signatures/hashes and 171 guarded tables/trigger hashes**. Only organizer verification has a reviewed explicit approval adapter (**1/79**, genuine success unverified); **78/79 lack reviewed adapters**. Dynamic/external callers remain unverified.
+- Same-transaction approval existence is not per-row exact-action classification. Complete effect mapping and permission/resource rechecks, approval failure/retry adapters, direct-provider policy and governed privacy fulfillment/retention before operational readiness.
+- Bounded correction applied 0007/0008: always-boolean assurance, explicit `IS DISTINCT FROM TRUE`, NULL-safe action/target/kind/preference validation. **39 actual isolated SQL checks** rolled back; **20 local synthetic branch tests +17 account/transport tests =37/37**. Synthetic SQL is **not real provider MFA E2E**. Hosted mismatch probes deny at assurance boundary; deeper exact-binding/replay branch was tested locally with synthetic Auth schema only.
+- Retained Auth users/sessions/factors full-row fingerprints match before/after (1/1/0); roles/approvals 0. No provider activity, account/factor changes, source access, publication or next phase. See `evidence/m3-review-correction-2026-11-15.md`.
+
 - Hosted email/Google already enabled; auto-confirm observed already true, unchanged. Missing signup trigger restored using existing profile handler; profiles 0→1 intentional repair, independent profiles.id/user_id preserved.
 - 79 volatile admin RPCs enforce exact-arguments single-use approval; 171 application write tables guard active account and privileged same-transaction approval. Real bridge lacks session_id/aal/amr; basic account allowed, sensitive operations denied.
 - Real TOTP APIs and ephemeral setup UI implemented; no factors enrolled on retained account. Provider direct endpoint assurance/recovery guarantees are not claimed. Email/credential linking/factor removal remain disabled; privacy is review-only, no destructive closure/export success.
 - Member/admin/revoked/final bridge tests 16 each pass; no genuine higher-assurance JWT available. Tests do not substitute bridge/SQL for MFA lifecycle proof. Build OK, focused 17/17, preflight 12/12; historical broad failures unchanged.
 - Existing users/sessions 1/1 retained, roles/factors/preferences/approvals/privacy requests 0 restored; synthetic organizer removed. No provider secrets, delivery or publication.
-- Prompt 3 exit NOT met; no Prompt 4 readiness. Blockers: disposable-account capability, genuine assurance/session and direct-provider tests, reviewed sensitive adapters and retention fulfillment. Rollback retains M0 and new denials; no source promotion authorized.
+- Prompt 3 exit NOT met; no Prompt 4 readiness. Implementation gaps above are independent of disposable-account capability; genuine assurance/session and direct-provider tests also remain blocked. Rollback retains M0 and new denials; no source promotion authorized.
 
 ## Current stage: Prompt 2 (M0) on isolated staging — 2026-11-14 UTC
 Revisions: first pass 3156a44; corrective pass; final closeout corrections = the commit containing this text. Migrations applied to staging aixgvkpakcwjudcrofxb: 0000_m0_events_ticketing_and_organizer_hardening, 0001_staging_only_neutralize_email_queue_http (STAGING-ONLY), 0002_m0_organizer_writes_rpc_only.

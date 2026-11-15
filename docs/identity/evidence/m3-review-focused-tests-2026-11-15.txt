@@ -1,0 +1,12 @@
+
+ RUN  v3.2.4 /dev-server
+
+ ✓ src/test/accountAuthSafety.test.ts (13 tests) 8ms
+ ✓ src/test/stagingTransportGuard.test.ts (4 tests) 12ms
+ ✓ src/test/accountSecuritySqlReview.test.ts (20 tests) 3323ms
+
+ Test Files  3 passed (3)
+      Tests  37 passed (37)
+   Start at  01:50:10
+   Duration  3.95s (transform 84ms, setup 99ms, collect 124ms, tests 3.34s, environment 696ms, prepare 226ms)
+

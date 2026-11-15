@@ -79,4 +79,6 @@
 - [x] Audit hosted/SDK security capability, profile provisioning and sensitive surfaces; preserve current login.
 - [x] Apply partial safe auth/recovery, real account preferences/MFA/session/privacy entry points and fail-closed server step-up; limitations in M3 evidence.
 - [x] Focused 17 unit checks, 12 preflight, 64 real bridge HTTP checks and signed-in/mobile UI; restoration and portability/rollback recorded.
+- [ ] Complete exact-action classification for staff personal writes and sensitive caller adapters; these are implementation gaps, not provider-only blockers. Keep global fail-closed guards until reviewed replacements exist.
 - [ ] Complete genuine disposable-account MFA/recovery/refresh/revocation/replay lifecycle and sensitive happy paths; blocked by unavailable disposable-account approval and bridge missing assurance/session claims. No Prompt 4 or promotion.
+- [x] Bounded review correction: 0007/0008 close NULL-sensitive assurance/validation; 39 rollback-only staging SQL checks, 37 focused tests, exact 79/171 definitions/callers, retained Auth fingerprints and remaining code tasks documented. No Auth account/factor mutation or provider activity.

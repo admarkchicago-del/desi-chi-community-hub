@@ -50,6 +50,20 @@
       "when": 1794706759267,
       "tag": "0006_m3_remaining_authenticated_write_boundaries",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794707225119,
+      "tag": "0007_m3_fail_closed_boolean_assurance",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794707282011,
+      "tag": "0008_m3_approval_literal_prefix",
+      "breakpoints": true
     }
   ]
 }

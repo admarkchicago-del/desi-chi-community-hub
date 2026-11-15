@@ -1,5 +1,7 @@
 # Prompt 3 staging implementation and bounded verification
 
+**Review correction supersedes readiness details below:** see `m3-review-correction-2026-11-15.md` and `m3-review-coverage-2026-11-15.md`. 0007/0008 close NULL-sensitive predicates; 39 rollback-only hosted SQL checks and 37 focused tests pass. Global staff personal-write classification and 78/79 sensitive adapters remain **IMPLEMENTATION GAPS**, not provider-only blockers. Prompt 3 remains operationally incomplete even if a disposable account becomes available.
+
 ## Authority / target
 User authorized Prompt 3 only, superseding the earlier Prompt 2 ceiling. Baseline b7a3532f6ad5cc56f31734be108a933f3a9abb1f; isolated project cd5a7799, backend aixgvkpakcwjudcrofxb, exact approved origin in staging-environment.md. Exact preflight passed before runtime. Source remained untouched and staging unpublished. User migration 0003 is byte-unchanged. No provider/secret activation or Edge deployment occurred.
 
@@ -43,7 +45,7 @@ Before/after users **1→1**, sessions **1→1**, roles **0→0**, factors **0�
 - Requests are review entry points, not full private export or closure fulfillment. Closure ownership/retention policy and operator workflow still required.
 
 ## Portability / rollback / next scope
-Portable candidate: 0004–0006 SQL **subject to privilege-surface review**; account/security helpers and page, ResetPassword, AuthProvider changes, Auth return/resend/reset hunks, App routes, organizer verification adapter, focused account tests. Strip exact staging callback origin/provider-disable hunks from Auth/authSafety; production callbacks require separately reviewed exact config. Never copy journal/snapshots or staging identifiers; re-author unique source migration versions after source head. Keep 0003 user work unchanged. Staging-only: all scripts/staging, evidence, staging docs, existing CSP/transport/Edge guards/config and 0001. No automatic promotion.
+Portable candidate: 0004–0008 SQL **subject to privilege-surface review; not promotion-ready**; account/security helpers and page, ResetPassword, AuthProvider changes, Auth return/resend/reset hunks, App routes, organizer verification adapter, focused account tests. Strip exact staging callback origin/provider-disable hunks from Auth/authSafety; production callbacks require separately reviewed exact config. Never copy journal/snapshots or staging identifiers; re-author unique source migration versions after source head. Keep 0003 user work unchanged. Staging-only: all scripts/staging, evidence, staging docs, applied-catalog test fixture/harness, existing CSP/transport/Edge guards/config and 0001. No automatic promotion.
 
 Rollback: disable new account/security controls and keep M0 plus MFA/approval denials. Do not restore broad direct privileged writes/roles/private organizer fields. If guard disrupts a legitimate surface, add narrowly reviewed exact-action wrapper, never permissive OR bypass. Keep provider activation OFF and audit tables retained.
 
