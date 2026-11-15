@@ -4,7 +4,7 @@
 - [x] Native owner renewal parity and remaining reviewed lifecycle corrections.
 - [x] Auth event ordering, denial cleanup, recovery cancellation/session freshness and focused tests.
 - [x] Hosted rollback checks, comparable Auth fingerprints, catalog/evidence/status and cleanup.
-- [ ] Real provider acceptance — approved specific disposable-account session obtained on November 15 at 23:01 UTC; provider getUser passes, but bridge has no session_id/aal/amr. Waiting for user-performed password sign-in in staging before MFA/recovery/revocation. Preserve test account until verification and authorized cleanup finish; never use retained account.
+- [ ] Real provider acceptance — user confirms disposable password sign-in at 23:06 UTC; prerequisite completed by user. Sandbox remains signed_out; supported live-preview inspection fails preview_bridge_unavailable (HTTP 404), so actual password session identity/AMR cannot yet be verified. Do not substitute approval session, retry mint, or ask for credentials. Preserve test account pending supported access and assisted MFA/recovery/revocation.
 - [x] Disposable bridge independent checks: exact identity, preferences save/reload, low-assurance denials, recovery non-session rejection; 38 affected local tests. Preservation uses nonsensitive counts/narrow metadata only (independent baseline 1/0/0), never credential-derived hashes; absent retained session predates tests. Native privacy request success blocked by missing session_id, no retry. One disposable preference row retained for later exact-scoped cleanup.
 
 # Public desktop typography
