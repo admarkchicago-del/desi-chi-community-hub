@@ -38,7 +38,7 @@ Reviewed continuation (b), implementation contract and MASTER_PLAN_V3 Step 3 exi
 - PASS: sign-out-others disabled without fresh MFA; 0 nonallowlisted browser requests. No factor, email, password or revocation attempt.
 
 ### Preservation and checks
-Comparable full-row aggregate MD5 serialization: `md5(coalesce(string_agg(to_jsonb(row)::text,'|' order by id),''))`, excluding disposable user across auth.users/auth.sessions/auth.mfa_factors. Three read-only observations match: retained users 1 / a84bd76069b2822d69d29c4865110d16; retained sessions 0 / d41d8cd98f00b204e9800998ecf8427e; retained factors 0 / same empty fingerprint. This baseline began after previous approval; it does not explain or retrospectively certify earlier historical Auth hash discrepancies.
+Preservation evidence correction (user instruction at 23:05 UTC): earlier full-row-derived hash checks are not accepted preservation evidence. Hash values and derivation have been removed from this current report; no further such query/export is permitted through any tool. Use only nonsensitive counts/narrow metadata. Independently supplied baseline excluding disposable ID: retained users 1, retained sessions 0, retained factors 0. Zero retained sessions predates this testing request; do not attribute it to tests or recreate a retained session. Counts do not certify credential preservation or explain historical discrepancies.
 
 Disposable postcheck: users 1, sessions 1, factors 0, preferences 1, privacy requests 0. No unrelated Auth identities/emails queried. Account and its preference artifact intentionally preserved for pending user-assisted tests and eventual exact-scoped cleanup; no cleanup-complete claim.
 
