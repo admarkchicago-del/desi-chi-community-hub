@@ -17,15 +17,18 @@ const m = vi.hoisted(() => ({
   signOutError: null as any,
   updateUser: null as null | (() => Promise<{ error: unknown }>),
   getUserCalls: [] as string[],
+  claimsGate: null as null | Promise<void>,
+  signOutGate: null as null | Promise<void>,
+  updateCalls: 0,
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   auth: {
     getSession: async () => ({ data: { session: m.session }, error: null }),
     getUser: async () => { m.getUserCalls.push(m.session?.user.id); return m.getUserFails || !m.session ? { data: { user: null }, error: new Error("x") } : { data: { user: m.session.user }, error: null }; },
-    getClaims: async () => m.claims ? { data: { claims: m.claims }, error: null } : { data: null, error: new Error("none") },
+    getClaims: async () => { if (m.claimsGate) await m.claimsGate; return m.claims ? { data: { claims: m.claims }, error: null } : { data: null, error: new Error("none") }; },
     onAuthStateChange: (cb: any) => { m.listeners.add(cb); return { data: { subscription: { unsubscribe: () => m.listeners.delete(cb) } } }; },
-    signOut: async () => ({ error: m.signOutError }),
-    updateUser: async () => m.updateUser ? m.updateUser() : { error: null },
+    signOut: async () => { if (m.signOutGate) await m.signOutGate; return { error: m.signOutError }; },
+    updateUser: async () => { m.updateCalls++; return m.updateUser ? m.updateUser() : { error: null }; },
   },
   removeAllChannels: async () => {},
   from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: "admin" }, error: null }) }) }) }) }),
@@ -52,7 +55,7 @@ function mount(child: ReactNode = <Probe />) {
 
 beforeEach(() => {
   m.listeners.clear(); m.session = null; m.claims = null; m.getUserFails = false; m.summaryFails = false;
-  m.signOutError = null; m.updateUser = null; m.getUserCalls = []; sessionStorage.clear();
+  m.signOutError = null; m.updateUser = null; m.getUserCalls = []; m.claimsGate = null; m.signOutGate = null; m.updateCalls = 0; sessionStorage.clear();
 });
 
 describe("AuthProvider lifecycle (mocked provider)", () => {
@@ -138,11 +141,54 @@ describe("ResetPassword lifecycle (mocked provider)", () => {
     m.updateUser = async () => { recovery(2); emit("SIGNED_IN", m.session); return { error: new Error("x") }; };
     await act(async () => { fireEvent.submit(screen.getByLabelText("New password").closest("form")!); });
     await flush();
-    expect(screen.getByText(/earlier password change was not confirmed/)).toBeTruthy();
+    expect(screen.getByText(/was sent and was not accepted\. \(from an earlier recovery form\)/)).toBeTruthy();
   });
   it("cancel reports an unconfirmed sign-out without claiming link revocation", async () => {
     recovery(1); mount(<ResetPassword />); await flush(); m.signOutError = new Error("offline");
     await act(async () => { fireEvent.click(screen.getByText("Cancel and return to sign in")); });
     expect(screen.getByText(/original link is not revoked/)).toBeTruthy();
+  });
+  const deferred = () => { let resolve!: () => void; const promise = new Promise<void>(r => { resolve = r; }); return { promise, resolve }; };
+  const submitForm = () => act(async () => { fireEvent.submit(screen.getByLabelText("New password").closest("form")!); });
+  it("cancel while verification is pending (sign-out also pending) never dispatches the password write", async () => {
+    recovery(1); render(<MemoryRouter><ResetPassword /></MemoryRouter>); await flush(); fill();
+    const claims = deferred(); const out = deferred(); m.claimsGate = claims.promise; m.signOutGate = out.promise;
+    await submitForm();
+    await act(async () => { fireEvent.click(screen.getByText("Cancel and return to sign in")); });
+    await act(async () => { claims.resolve(); }); await flush();
+    expect(m.updateCalls).toBe(0);
+    await act(async () => { out.resolve(); }); await flush();
+    expect(m.updateCalls).toBe(0);
+  });
+  it("cancel during a dispatched write reports the provider outcome, not a rollback", async () => {
+    recovery(1); render(<MemoryRouter><ResetPassword /></MemoryRouter>); await flush(); fill();
+    const upd = deferred(); m.updateUser = async () => { await upd.promise; return { error: null }; };
+    await submitForm(); await flush();
+    expect(m.updateCalls).toBe(1);
+    await act(async () => { fireEvent.click(screen.getByText("Cancel and return to sign in")); });
+    expect(screen.getByText(/already sent and cannot be recalled/)).toBeTruthy();
+    await act(async () => { upd.resolve(); }); await flush();
+    expect(screen.getByText(/Cancelled after sending: Password updated/)).toBeTruthy();
+    expect(screen.queryByText(/No password change was sent/)).toBeNull();
+  });
+  it("an actor/session change during verification denies the write without retry", async () => {
+    recovery(1); render(<MemoryRouter><ResetPassword /></MemoryRouter>); await flush(); fill();
+    const claims = deferred(); m.claimsGate = claims.promise;
+    await submitForm();
+    emit("SIGNED_IN", sess("u2", 2));
+    await act(async () => { claims.resolve(); }); await flush();
+    expect(m.updateCalls).toBe(0); expect(screen.queryByLabelText("New password")).toBeNull();
+  });
+  it("an unconfirmed provider result is reported once without automatic retry", async () => {
+    recovery(1); render(<MemoryRouter><ResetPassword /></MemoryRouter>); await flush(); fill();
+    m.updateUser = async () => { throw new Error("network"); };
+    await submitForm(); await flush();
+    expect(m.updateCalls).toBe(1); expect(screen.getByText(/No automatic retry/)).toBeTruthy();
+  });
+  it("a late outcome is never shown to a replacement account", async () => {
+    recovery(1); mount(<ResetPassword />); await flush(); fill();
+    m.updateUser = async () => { m.session = sess("u2", 2); m.claims = { sub: "u2", session_id: sid(2), amr: [{ method: "recovery", timestamp: now() }] }; emit("SIGNED_IN", m.session); return { error: null }; };
+    await submitForm(); await flush();
+    expect(screen.queryByText(/earlier recovery form/)).toBeNull();
   });
 });
