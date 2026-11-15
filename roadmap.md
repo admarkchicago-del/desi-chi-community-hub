@@ -73,4 +73,4 @@
 # Identity staging + Prompt 2
 - [x] Isolation: exact-origin preflight + self-test, HTTP allowlist harness, frontend transport guard, Edge guards deployed to staging, SQL egress neutralized
 - [x] M0 Events hardening + organizer RPC-only writes; DB role harness 116/116, anon HTTP 16/16, browser checks
-- [ ] Signed-in Auth-session HTTP probes — blocked: synthetic test-user mint requires an approval unavailable in agent runs
+- [x] Prompt 2 signed-in verification: actual current-account session, 126 real JWT checks + 4 regressions, member/owner/admin UI and role removal; fixtures removed, user/session preserved. See 2026-11-15 closeout; no Prompt 3 or publication.

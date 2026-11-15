@@ -5,7 +5,7 @@ Baseline timestamp: 2026-11-14 UTC. Current target: isolated staging project cd5
 | Step | Implementation | Verification | Target / blocker |
 | --- | --- | --- | --- |
 | 1 | Completed (historical): documentation/read-only baseline on source | Documentation checks only | Historical: at that time no isolated target existed |
-| 2 | Applied on staging only: drizzle 0000 + 0002 (portable M0), 0001 (staging-only); four legacy ticket routes gated in code | DB role harness 116/116; anon HTTP 16/16; browser gates/discovery pass; Auth-session E2E not possible (see limits) | Source/live untouched; not promoted |
+| 2 | Applied on staging only: drizzle 0000 + 0002 (portable M0), 0001 (staging-only); four legacy ticket routes gated in code; user migration 0003 preserved | DB role harness 116/116; anon HTTP 16/16; real-session HTTP 126/126 + 4 regression checks; signed-in owner/admin UI and role removal pass | Prompt 2 verification complete on staging; source/live untouched; not promoted |
 | 3–13 | Not started | Not run | Prior-stage exits, real assurance, scope engine and native integration |
 | 14–16 | Deferred optional releases | Not run | Separate admission/payment/ranking approval; no activation |
 
@@ -36,12 +36,14 @@ Revisions: first pass 3156a44; corrective pass; final closeout corrections = the
 - Build: automatic preview build OK.
 - Cleanup: after all runs auth.users, events, organizers, orders, tickets, tiers, user_roles, admin_audit_log all 0.
 
+### Signed-in completion — 2026-11-15 UTC
+Resumed from user revision 73e4f9c (migration 0003 preserved). Supported current-account session obtained and provider getUser/current-session/harmless owner RPC verified before and after tests. Real JWT HTTP member 30/30, owner 33/33, admin 30/30, role removed 33/33; additional regression 4/4. Dashboard, organizer create/edit, staff organizer contacts/review/suspend/verify and 12 signed-in zero-fetch gates passed. Temporary role removed; existing user/session retained 1/1, original roles 0 restored. See evidence/m0-authenticated-closeout-2026-11-15.md and raw redacted results for exact errors, paths, cleanup and limits. No application/schema regression fix needed.
+
 ### Not verified
-- Real Auth session/JWT end-to-end for member/organizer/admin (sandbox test-user mint returned "Creating a test user requires user approval, which is unavailable in this context"; no Auth admin API). DB role tests are not Auth/HTTP proof.
-- Admin organizer review UI in a signed-in browser; Auth hosted settings/hooks; pg_cron SQL-only jobs; Edge inventory beyond probed names. Billing providers deliberately disabled; no payment test claimed.
+- Auth hosted settings/hooks; pg_cron SQL-only jobs; Edge inventory beyond probed names. Billing providers deliberately disabled; no payment test claimed. Historical test-user creation error remains historical only, not a current blocker.
 
 ### Prompt 2 exit status
-NOT all exit criteria met: authenticated HTTP (real Auth session) and signed-in admin organizer review UI verification are PENDING. Database-role, anonymous HTTP and signed-out browser checks pass.
+The remaining required authenticated HTTP and signed-in admin organizer-review checks are now met on isolated staging. This is not production certification or authorization to promote/start Prompt 3. Historical broad-suite failures and platform visibility limits remain explicit.
 
 ### Promotion mapping (future, separately authorized)
 Reviewed portable files: drizzle/migrations/0000_m0_events_ticketing_and_organizer_hardening.sql, drizzle/migrations/0002_m0_organizer_writes_rpc_only.sql (SQL bodies only), src/components/events/DormantTicketingGate.tsx, src/App.tsx (gate route hunks only; NOT the StagingBanner import/render). Re-author each as a NEW migration with a unique version after the source's current journal head; never copy or overwrite this copy's drizzle journal/snapshots into source. Excluded staging-only artifacts: 0001, scripts/staging/**, src/lib/staging/**, StagingBanner, main.tsx guard import, supabase/functions/_shared/staging_guard.ts and its import line in each function, noindex meta, .env.development change, vitest exclusions/package script preflight, Maps-key emptying in .env/.env.development, the `externalEmbedsDisabled` hunks in BusinessMap.tsx/EventDetail.tsx/VenueDetail.tsx, src/test/stagingTransportGuard.test.ts, docs/identity/staging-environment.md and evidence/**, .gitignore bytecode lines (harmless, optional).
@@ -50,4 +52,4 @@ Reviewed portable files: drizzle/migrations/0000_m0_events_ticketing_and_organiz
 Frontend: revert the gate only if a replacement gate exists. Database: never restore guest/browser write policies or grants, never restore the auth.uid()-dependent guard, never re-grant private organizer columns or direct organizer writes to anon/authenticated. If a reviewed consumer breaks, add a narrowly authorized SECURITY DEFINER projection instead. Staging-only guards may be removed only together with retiring this staging copy.
 
 ### Readiness review
-Remaining gaps: Auth-session E2E, signed-in admin UI, legacy submitter authority in is_event_organizer/can_manage_event (intentionally unchanged; full rewrite in later stage), historical-migration test fixtures missing from remix. Risks: user-clicked outbound navigation; meta-CSP limits; unenumerated platform state (Maps/Fonts loads now blocked). Recommended next: obtain an approved synthetic Auth test user to run signed-in HTTP probes, then review for promotion. Exclusions: Prompt 3+, native ticketing, publishing, source writes. Prompt 2 database authorization is verified on staging; it is NOT yet safe to start Prompt 3 or promote until signed-in session probes pass.
+Remaining gaps: unchanged legacy submitter authority, historical-migration test fixtures and unenumerated hosted settings/cron/provider inventory. Risks: user-clicked outbound navigation and meta-CSP limits. Recommended next: separately authorized portable-diff/source-journal review, with acceptance and fail-closed rollback specified in the signed-in closeout. Exclusions: Prompt 3+, native ticketing, publishing, source writes/provider activation. Safe to review the evidence; no promotion or next phase is automatically authorized.

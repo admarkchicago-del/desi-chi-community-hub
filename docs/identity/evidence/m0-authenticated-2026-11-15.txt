@@ -1,0 +1,170 @@
+PREFLIGHT OK: https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud (aixgvkpakcwjudcrofxb)
+PASS real provider user / issuer / actor verified (redacted)
+PASS member event_orders insert HTTP 403 expected acl code 42501
+PASS member event_orders update HTTP 403 expected acl code 42501
+PASS member event_orders delete HTTP 403 expected acl code 42501
+PASS member event_orders upsert HTTP 403 expected acl code 42501
+PASS member event_tickets insert HTTP 403 expected acl code 42501
+PASS member event_tickets update HTTP 403 expected acl code 42501
+PASS member event_tickets delete HTTP 403 expected acl code 42501
+PASS member event_tickets upsert HTTP 403 expected acl code 42501
+PASS member event_ticket_tiers insert HTTP 403 expected acl code 42501
+PASS member event_ticket_tiers update HTTP 403 expected acl code 42501
+PASS member event_ticket_tiers delete HTTP 403 expected acl code 42501
+PASS member event_ticket_tiers upsert HTTP 403 expected acl code 42501
+PASS member sold RPC HTTP 403 expected acl code 42501
+PASS member ticket lookup RPC HTTP 403 expected acl code 42501
+PASS member private organizer verification_note HTTP 403 expected acl code 42501
+PASS member private organizer verified_by HTTP 403 expected acl code 42501
+PASS member private organizer verified_at HTTP 403 expected acl code 42501
+PASS member private organizer invited_by HTTP 403 expected acl code 42501
+PASS member private organizer email HTTP 403 expected acl code 42501
+PASS member private organizer phone HTTP 403 expected acl code 42501
+PASS member private organizer * HTTP 403 expected acl code 42501
+PASS member event_orders populated read HTTP 200 expected empty code -
+PASS member event_tickets populated read HTTP 200 expected empty code -
+PASS member staff pipeline HTTP 400 expected authz code P0001
+PASS member staff contacts HTTP 200 expected empty code -
+PASS member staff verification HTTP 400 expected authz code P0001
+PASS member direct self activation HTTP 403 expected acl code 42501
+PASS member safe organizer projection HTTP 200 expected one code -
+PASS member public event HTTP 200 expected registration code -
+SUMMARY member 30 passed / 0 failed
+PREFLIGHT OK: https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud (aixgvkpakcwjudcrofxb)
+PASS real provider user / issuer / actor verified (redacted)
+PASS owner event_orders insert HTTP 403 expected acl code 42501
+PASS owner event_orders update HTTP 403 expected acl code 42501
+PASS owner event_orders delete HTTP 403 expected acl code 42501
+PASS owner event_orders upsert HTTP 403 expected acl code 42501
+PASS owner event_tickets insert HTTP 403 expected acl code 42501
+PASS owner event_tickets update HTTP 403 expected acl code 42501
+PASS owner event_tickets delete HTTP 403 expected acl code 42501
+PASS owner event_tickets upsert HTTP 403 expected acl code 42501
+PASS owner event_ticket_tiers insert HTTP 403 expected acl code 42501
+PASS owner event_ticket_tiers update HTTP 403 expected acl code 42501
+PASS owner event_ticket_tiers delete HTTP 403 expected acl code 42501
+PASS owner event_ticket_tiers upsert HTTP 403 expected acl code 42501
+PASS owner sold RPC HTTP 403 expected acl code 42501
+PASS owner ticket lookup RPC HTTP 403 expected acl code 42501
+PASS owner private organizer verification_note HTTP 403 expected acl code 42501
+PASS owner private organizer verified_by HTTP 403 expected acl code 42501
+PASS owner private organizer verified_at HTTP 403 expected acl code 42501
+PASS owner private organizer invited_by HTTP 403 expected acl code 42501
+PASS owner private organizer email HTTP 403 expected acl code 42501
+PASS owner private organizer phone HTTP 403 expected acl code 42501
+PASS owner private organizer * HTTP 403 expected acl code 42501
+PASS owner event_orders populated read HTTP 200 expected empty code -
+PASS owner event_tickets populated read HTTP 200 expected empty code -
+PASS owner staff pipeline HTTP 400 expected authz code P0001
+PASS owner staff contacts HTTP 200 expected empty code -
+PASS owner staff verification HTTP 400 expected authz code P0001
+PASS owner direct self activation HTTP 403 expected acl code 42501
+PASS owner safe organizer projection HTTP 200 expected one code -
+PASS owner public event HTTP 200 expected registration code -
+PASS owner owner profile/contact projection HTTP 200 expected owner code -
+PASS owner owner profile/contact edit HTTP 200 expected owner_edit code -
+PASS owner unowned business relink HTTP 400 expected business_denied code P0001
+SUMMARY owner 33 passed / 0 failed
+PREFLIGHT OK: https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud (aixgvkpakcwjudcrofxb)
+PASS real provider user / issuer / actor verified (redacted)
+PASS admin event_orders insert HTTP 403 expected acl code 42501
+PASS admin event_orders update HTTP 403 expected acl code 42501
+PASS admin event_orders delete HTTP 403 expected acl code 42501
+PASS admin event_orders upsert HTTP 403 expected acl code 42501
+PASS admin event_tickets insert HTTP 403 expected acl code 42501
+PASS admin event_tickets update HTTP 403 expected acl code 42501
+PASS admin event_tickets delete HTTP 403 expected acl code 42501
+PASS admin event_tickets upsert HTTP 403 expected acl code 42501
+PASS admin event_ticket_tiers insert HTTP 403 expected acl code 42501
+PASS admin event_ticket_tiers update HTTP 403 expected acl code 42501
+PASS admin event_ticket_tiers delete HTTP 403 expected acl code 42501
+PASS admin event_ticket_tiers upsert HTTP 403 expected acl code 42501
+PASS admin sold RPC HTTP 403 expected acl code 42501
+PASS admin ticket lookup RPC HTTP 403 expected acl code 42501
+PASS admin private organizer verification_note HTTP 403 expected acl code 42501
+PASS admin private organizer verified_by HTTP 403 expected acl code 42501
+PASS admin private organizer verified_at HTTP 403 expected acl code 42501
+PASS admin private organizer invited_by HTTP 403 expected acl code 42501
+PASS admin private organizer email HTTP 403 expected acl code 42501
+PASS admin private organizer phone HTTP 403 expected acl code 42501
+PASS admin private organizer * HTTP 403 expected acl code 42501
+PASS admin event_orders populated read HTTP 200 expected one code -
+PASS admin event_tickets populated read HTTP 200 expected one code -
+PASS admin staff pipeline HTTP 200 expected pipeline code -
+PASS admin staff contacts HTTP 200 expected contacts code -
+PASS admin staff verification HTTP 200 expected review code None
+PASS admin direct self activation HTTP 403 expected acl code 42501
+PASS admin safe organizer projection HTTP 200 expected one code -
+PASS admin public event HTTP 200 expected registration code -
+SUMMARY admin 30 passed / 0 failed
+PREFLIGHT OK: https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud (aixgvkpakcwjudcrofxb)
+PASS real provider user / issuer / actor verified (redacted)
+PASS removed event_orders insert HTTP 403 expected acl code 42501
+PASS removed event_orders update HTTP 403 expected acl code 42501
+PASS removed event_orders delete HTTP 403 expected acl code 42501
+PASS removed event_orders upsert HTTP 403 expected acl code 42501
+PASS removed event_tickets insert HTTP 403 expected acl code 42501
+PASS removed event_tickets update HTTP 403 expected acl code 42501
+PASS removed event_tickets delete HTTP 403 expected acl code 42501
+PASS removed event_tickets upsert HTTP 403 expected acl code 42501
+PASS removed event_ticket_tiers insert HTTP 403 expected acl code 42501
+PASS removed event_ticket_tiers update HTTP 403 expected acl code 42501
+PASS removed event_ticket_tiers delete HTTP 403 expected acl code 42501
+PASS removed event_ticket_tiers upsert HTTP 403 expected acl code 42501
+PASS removed sold RPC HTTP 403 expected acl code 42501
+PASS removed ticket lookup RPC HTTP 403 expected acl code 42501
+PASS removed private organizer verification_note HTTP 403 expected acl code 42501
+PASS removed private organizer verified_by HTTP 403 expected acl code 42501
+PASS removed private organizer verified_at HTTP 403 expected acl code 42501
+PASS removed private organizer invited_by HTTP 403 expected acl code 42501
+PASS removed private organizer email HTTP 403 expected acl code 42501
+PASS removed private organizer phone HTTP 403 expected acl code 42501
+PASS removed private organizer * HTTP 403 expected acl code 42501
+PASS removed event_orders populated read HTTP 200 expected empty code -
+PASS removed event_tickets populated read HTTP 200 expected empty code -
+PASS removed staff pipeline HTTP 400 expected authz code P0001
+PASS removed staff contacts HTTP 200 expected empty code -
+PASS removed staff verification HTTP 400 expected authz code P0001
+PASS removed direct self activation HTTP 403 expected acl code 42501
+PASS removed safe organizer projection HTTP 200 expected one code -
+PASS removed public event HTTP 200 expected registration code -
+PASS removed owner profile/contact projection HTTP 200 expected owner code -
+PASS removed owner profile/contact edit HTTP 200 expected owner_edit code -
+PASS removed unowned business relink HTTP 400 expected business_denied code P0001
+SUMMARY removed 33 passed / 0 failed
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS /dashboard, /dashboard/events/organizer create/edit and persisted profile readback
+PASS outbound requests restricted to localhost and approved staging only
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS /events/m0-session-published/confirmation/e1000000-0000-4000-8000-000000000001 zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/checkin zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/attendees zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/reports zero dormant-data requests
+PASS public events list
+PASS published detail/registration href inspected, not followed
+PASS outbound requests restricted to localhost and approved staging only
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS staff UI suspend readback
+PASS /admin/events/activation organizer review, verify/activate readback
+PASS /admin/events organizer contacts UI
+PASS /events/m0-session-published/confirmation/e1000000-0000-4000-8000-000000000001 zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/checkin zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/attendees zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/reports zero dormant-data requests
+PASS public events list
+PASS published detail/registration href inspected, not followed
+PASS outbound requests restricted to localhost and approved staging only
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS /events/m0-session-published/confirmation/e1000000-0000-4000-8000-000000000001 zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/checkin zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/attendees zero dormant-data requests
+PASS /organizer/events/c1000000-0000-4000-8000-000000000001/reports zero dormant-data requests
+PASS public events list
+PASS published detail/registration href inspected, not followed
+PASS removed admin role: privileged UI inaccessible after fresh navigation
+PASS outbound requests restricted to localhost and approved staging only
+PREFLIGHT OK: https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud (aixgvkpakcwjudcrofxb)
+PASS migration 0003 anon active series visible / inactive series hidden
+PASS authenticated owner active series visible / unrelated inactive series hidden
+PASS draft event hidden from anonymous public read (owner native draft access preserved)
+PASS owner profile/contact edit persisted readback
