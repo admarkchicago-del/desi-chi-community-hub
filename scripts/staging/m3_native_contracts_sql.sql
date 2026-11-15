@@ -2,13 +2,13 @@
 -- Never writes managed Auth; higher-assurance positive staff paths are local synthetic tests only.
 -- Final report exception rolls every fixture back.
 DO $probe$
-DECLARE actor uuid; staff boolean; lst uuid; foreign_lst uuid; emp uuid; foreign_emp uuid; job uuid; foreign_job uuid; biz uuid; clm uuid; denied boolean; r jsonb; passed int:=0; fake_session uuid:='b3500000-0000-4000-8000-0000000000aa';
+DECLARE actor uuid; staff boolean; lst uuid; foreign_lst uuid; emp uuid; foreign_emp uuid; job uuid; foreign_job uuid; biz uuid; clm uuid; denied boolean; r jsonb; t text; passed int:=0; fake_session uuid:='b3500000-0000-4000-8000-0000000000aa';
 BEGIN
  IF (SELECT count(*) FROM auth.users)<>1 OR EXISTS(SELECT 1 FROM public.user_roles) OR EXISTS(SELECT 1 FROM public.account_step_up_approvals_v1) THEN RAISE EXCEPTION 'Unexpected retained baseline'; END IF;
  SELECT id INTO actor FROM auth.users;
  -- ACL: internal scope/approval tables and private child are server-only.
- FOREACH r IN ARRAY ARRAY['"account_step_up_approvals_v1"','"account_claim_role_scope_v1"','"account_event_import_scope_v1"']::jsonb[] LOOP
-  IF has_table_privilege('authenticated','public.'||(r#>>'{}'),'SELECT') OR has_table_privilege('anon','public.'||(r#>>'{}'),'SELECT') OR has_table_privilege('authenticated','public.'||(r#>>'{}'),'TRUNCATE') THEN RAISE EXCEPTION 'Browser role can reach %',r; END IF; passed:=passed+1;
+ FOREACH t IN ARRAY ARRAY['account_step_up_approvals_v1','account_claim_role_scope_v1','account_event_import_scope_v1'] LOOP
+  IF has_table_privilege('authenticated','public.'||t,'SELECT') OR has_table_privilege('anon','public.'||t,'SELECT') OR has_table_privilege('authenticated','public.'||t,'TRUNCATE') THEN RAISE EXCEPTION 'Browser role can reach %',t; END IF; passed:=passed+1;
  END LOOP;
  IF has_function_privilege('authenticated','public.account_events_import_row_v1(jsonb)','EXECUTE') OR has_function_privilege('anon','public.account_events_import_row_v1(jsonb)','EXECUTE') THEN RAISE EXCEPTION 'Import child executable by browser'; END IF; passed:=passed+1;
  FOR staff IN SELECT unnest(ARRAY[false,true]) LOOP
@@ -35,7 +35,7 @@ BEGIN
   denied:=false; BEGIN PERFORM public.jobs_renew(foreign_job,NULL); EXCEPTION WHEN SQLSTATE '42501' THEN denied:=true; WHEN OTHERS THEN IF SQLERRM='Not authorized for this job' AND NOT staff THEN denied:=true; ELSE RAISE; END IF; END;
   IF NOT denied THEN RAISE EXCEPTION 'Foreign job renewal accepted (staff=%)',staff; END IF; passed:=passed+1;
   -- Direct protected lifecycle edits.
-  denied:=false; BEGIN UPDATE public.classifieds_listings SET expires_at=now()+interval '1 year' WHERE id=lst; EXCEPTION WHEN SQLSTATE '42501' THEN denied:=true; END;
+  BEGIN UPDATE public.classifieds_listings SET expires_at=now()+interval '1 year' WHERE id=lst; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
   RESET ROLE; IF EXISTS(SELECT 1 FROM public.classifieds_listings WHERE id=lst AND expires_at>now()+interval '200 days') THEN RAISE EXCEPTION 'Direct listing expiry accepted'; END IF; SET LOCAL ROLE authenticated; passed:=passed+1;
   denied:=false; BEGIN INSERT INTO public.user_roles(user_id,role) VALUES(actor,'business_owner'); EXCEPTION WHEN SQLSTATE '42501' THEN denied:=true; END;
   IF NOT denied THEN RAISE EXCEPTION 'Direct business_owner role accepted'; END IF; passed:=passed+1;

@@ -169,6 +169,13 @@
       "when": 1794781459089,
       "tag": "0023_m3_import_source_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794781672381,
+      "tag": "0024_m3_renewal_generated_column_parity",
+      "breakpoints": true
     }
   ]
 }
