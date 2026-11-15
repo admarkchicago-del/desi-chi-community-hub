@@ -22,3 +22,29 @@ Password changes, recovery email delivery/link handling, MFA enrollment/verifica
 Prompt 3 is NOT complete. Next scope is genuine disposable-account provider acceptance and only its eventual cleanup; no new implementation, source/live access, publishing, provider settings, or Prompt 4. Risks: bridge is not an assurance-bearing password session; existing UI explicitly disables some provider operations; supported agent-side Auth deletion capability has not been established. Fail-closed: do not fabricate claims, bypass MFA, or use retained account. If deletion is unavailable through supported tools, ask user to delete this exact disposable user through More → Users after tests, and verify absence read-only. No cleanup success claimed yet.
 
 Acceptance requires actual provider password/recovery/MFA results, live session and fresh assurance checks, truthful revocation limitations, exact identity-scoped cleanup and recorded pass/fail/blocked outcomes. Safe to continue only after the secure sign-in step; not safe to close Prompt 3 or promote. No automatic next-phase activation.
+
+## Follow-up verification — 23:03–23:06 UTC
+
+Reviewed continuation (b), implementation contract and MASTER_PLAN_V3 Step 3 exit: real auth flows/assurance, no simulated verification. Actual HEAD was 5c8fcf8 (documentation commit following a503ef9), not a503ef9 itself; application baseline unchanged. Browser auth status signed_out. Reused the exact previously approved disposable session file after checking its user equals the explicit UUID; no mint retry, no retained session fallback.
+
+### Actual provider/session/UI results
+- PASS: provider getUser exact identity; getClaims; listFactors (0); security summary (fresh MFA false). This remains the managed bridge, not a password-authenticated assurance-bearing session.
+- PASS: disposable preferences saved through UI, then page reload and exact en-US / America/Chicago readback. The account retains one test preference row pending cleanup.
+- PASS: preference reads contain only disposable identity; privacy reads accepted (0 rows). Empty privacy reads are not cross-user isolation proof; prior rollback harness remains separate evidence.
+- PASS: exact supported `admin_events_import_stage` approve/consume and account_security_require reject with 42501 / Recent authenticator verification required. Initial probe used an incorrect action name and got exact-action-unavailable; corrected read-only denial probes do not claim successful binding/replay coverage.
+- PASS: direct own privacy INSERT denied (42501); no row created.
+- BLOCKED: privacy request UI attempt did not show success (wait timed out); not retried. Applied function requires a live session_id and raises 42501 / Active account session required when absent. Catalog establishes that contract; no captured UI error message is claimed. Postcheck confirms 0 privacy rows. Requires native password session before success can be tested.
+- PASS: without recovery AMR/session_id, reset form denies on entry and reload, no password input shown. This is non-recovery-session rejection, NOT actual recovery-link validity/cancel/replay acceptance.
+- PASS: sign-out-others disabled without fresh MFA; 0 nonallowlisted browser requests. No factor, email, password or revocation attempt.
+
+### Preservation and checks
+Comparable full-row aggregate MD5 serialization: `md5(coalesce(string_agg(to_jsonb(row)::text,'|' order by id),''))`, excluding disposable user across auth.users/auth.sessions/auth.mfa_factors. Three read-only observations match: retained users 1 / a84bd76069b2822d69d29c4865110d16; retained sessions 0 / d41d8cd98f00b204e9800998ecf8427e; retained factors 0 / same empty fingerprint. This baseline began after previous approval; it does not explain or retrospectively certify earlier historical Auth hash discrepancies.
+
+Disposable postcheck: users 1, sessions 1, factors 0, preferences 1, privacy requests 0. No unrelated Auth identities/emails queried. Account and its preference artifact intentionally preserved for pending user-assisted tests and eventual exact-scoped cleanup; no cleanup-complete claim.
+
+Affected local suite: 4 files / 38 tests passed (lifecycle 19, auth safety, sensitive binding, ACL migration). Mocked tests are not provider acceptance. Previous 233 focused passes and known accountHubSql setup failure remain historical; no global-green claim. Isolation self-test 12/12; preflight passes; hosted preview build succeeded at 5c8fcf8 before these documentation-only changes.
+
+### Required secure user action / exit status
+Sign in with only the disposable account's password at https://id-preview--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app/auth, then notify this chat. Do not post credentials, OTPs, recovery URLs or authenticator QR secrets. Approval is present but is not the missing password/MFA evidence. Actual password/recovery/MFA/refresh/revocation/old-token rejection and stale/reused approval success tests remain BLOCKED, not failed or passed. Do not send recovery mail or create a factor in a headless browser that the user cannot securely interact with. Native UI intentionally unavailable operations remain unavailable. Events partial-success contract unchanged; its previous synthetic/rollback evidence is not relabeled as provider acceptance.
+
+No security defect demonstrated that warrants relaxing the live-session requirement. Prompt 3 remains incomplete. Safe next scope is secure disposable password sign-in, then provider tests and exact artifact cleanup; not promotion or Prompt 4. No source/live/provider settings/publication/Sites changes. Failure conditions remain closed.
