@@ -34,3 +34,9 @@ After: users 1, sessions 1, factors 0; selected-field user fp `b1c0c60f30910bdd5
 - Provider-native disposable session approval unavailable — real MFA/recovery E2E not run; not retried.
 - 32 unavailable mappings; staff UI for transfer has no caller yet; signed-in browser import/claim flow not exercised.
 - Rollback: revert 0024 by restoring prior guard definition (MD5 ab89cf7e…) — fails closed (owner renewals blocked). Frontend revert is safe; server checks are authoritative. Portable: 0021–0024 (not 0001/staging files).
+
+## Follow-up: account table ACL gap (0025)
+Independent review found anon/authenticated held all seven privileges on `account_preferences_v1` and `account_privacy_requests_v1`. 0025 revokes all from PUBLIC/anon/authenticated, grants authenticated SELECT/INSERT/UPDATE on preferences (owner RLS + validation trigger unchanged) and SELECT on privacy requests (writes only via `account_privacy_request_v1`), service_role ALL.
+- Hosted rollback harness `scripts/staging/m3_account_table_acl_sql.sql`: **45/45** — exact catalog grants incl. TRUNCATE/TRIGGER/REFERENCES for both roles, no PUBLIC; anon read/truncate denied; owner upsert/update and privacy RPC + own read succeed; cross-user rows invisible and cross-user insert denied; direct delete/truncate/privacy insert/update/delete/trigger creation denied. REFERENCES denial is catalog-only (temp tables cannot reference permanent tables). Retained session id read only; no Auth writes; fixtures rolled back (both tables 0 rows before/after).
+- Audit: all Prompt 3 `account_*` tables now have no anon grants and only the above authenticated grants. Pre-Prompt-3 `content_saves_v1`, `reel_poster_policy_v1`, `reel_poster_provenance_v1` still show broad default grants — outside Prompt 3; reported, not changed.
+- Rule: every new table migration must explicitly `REVOKE ALL ... FROM PUBLIC, anon, authenticated` before granting intended privileges (static test `accountTableAclMigration.test.ts`).
