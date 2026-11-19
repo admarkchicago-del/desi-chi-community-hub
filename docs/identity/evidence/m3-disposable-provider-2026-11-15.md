@@ -73,3 +73,28 @@ Status:
 
 Next user-assisted test (existing UI, no credentials in chat): (1) Account & security → Privacy: submit a request; report success text. (2) Wait >10 min, Refresh security status; report whether AAL2 remains but Recent authenticator verification is inactive and sign-out-others disabled. (3) Re-verify authenticator in UI, click Sign out other sessions; report message. Agent then verifies privacy row/session counts read-only.
 Prompt 3 remains incomplete.
+
+## Assisted acceptance consolidation — 2026-11-19 22:04 UTC (HEAD 2084d12, incl. 0026)
+Documentation only. No provider action, session injection, email, factor, Auth mutation or cleanup this turn. Only disposable 4d9375f8-35de-45cd-acc0-137868397de4; retained account untouched; no credential-derived hashes or email inventories.
+
+| # | Test | Evidence type | Result |
+|---|------|---------------|--------|
+| 1 | Owner privacy export request | User screenshot/report ("Request recorded for review. No data has been deleted or exported.") + independent SELECT on exact disposable ID: 1 export `pending_review` | PASS (user-assisted UI + DB corroboration) |
+| 2 | MFA freshness expiry | After ~11 min (user-reported) + refresh: screenshot AAL2, Recent verification inactive, sign-out-others disabled | PASS user-assisted UI expiry only. NOT proof forged/direct server calls are denied after expiry |
+| 3 | Sign-out-others revocation + protected request denial | User reverified existing authenticator, signed in second independent browser. Before: disposable sessions 2, aal2 1, verified factors 1, privacy requests 1; retained users 1/sessions 0/factors 0. Original clicked Sign out other sessions; user reports secondary export request rejected, original stays signed in with 0 others. After: disposable sessions 1, aal2 1, pending exports 1; retained 1/0/0 | PASS user-assisted + DB corroboration. No captured HTTP status, no token replay test, no claim of universal immediate JWT revocation (already-issued access tokens may remain valid until expiry). Exact sign-out notice text not supplied |
+
+### Recovery — code review only (not tested)
+- `/auth` Forgot password calls `resetPasswordForEmail` with `redirectTo = origin + "/reset-password"`; staging origin must be exactly the preview origin or localhost (`callbackOrigin`), otherwise the page closes.
+- `/reset-password` shows the form only when claims `sub` = provider user, a UUID `session_id`, and AMR `recovery` with timestamp ≤ now and ≤ 600 s old (`recoveryIdentity`). A link opened >10 min after the recovery sign-in, or a session without recovery AMR (e.g. the existing password/TOTP session), closes the form. This is application gating, not provider endpoint enforcement.
+- Submit rechecks token/phase/bound identity immediately before `updateUser`; cancel before dispatch sends nothing; cancel after dispatch reports "Cancelled after sending: …" (cannot be recalled); no automatic retry. Behavior proven only by mock tests (19/19, a503ef9).
+- Open question for the provider test: if the account's factor is enrolled, the recovery session may be AAL1; provider-side password update may then require AAL2. The page does not prompt for TOTP; an "not accepted" outcome in that case is expected provider policy, not a defect to relax.
+
+### Pending assisted recovery step (already requested by root; not re-asked)
+Fresh private browser → staging /auth → Forgot password once for disposable email → open newest link in same browser → report whether the reset form appears before entering a password. Guidance for root's next steps, one at a time, reporting only visible messages:
+1. Form appears: reload once → form should remain (same session, still <10 min). Then Cancel → expect closed message, no password sent; DB check: no password change implied, session count noted.
+2. Request one new link, set a new password → expect "Password updated." or a truthful not-accepted message (see AAL note). Agent verifies only session/factor counts.
+3. Replay: reopen the same consumed link → expect provider error / closed form ("Open a valid, recent password-recovery link"). Also opening a valid link after >10 min should close.
+4. Form does not appear: report the exact message; that is a FAIL/defect candidate to be scoped separately.
+
+### Exit status
+Remaining Prompt 3 exit criteria unmet: genuine recovery (link, reload, cancel, success, replay), direct-provider/forged-call denial after freshness expiry, approval replay on a real session, HTTP-level revocation evidence, 32 unavailable mappings, accountHubSql fixture failure. No code defect demonstrated; no code changes. Disposable account and its test rows preserved for pending assisted recovery; cleanup deferred. Prompt 3 NOT complete; Prompt 4 not authorized.
