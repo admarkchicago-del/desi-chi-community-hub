@@ -59,3 +59,17 @@ Result: password sign-in USER-REPORTED; actual password-session identity/AMR/ass
 Optional user-assisted observation in the existing staging tab: open `/dashboard/account/security`, choose Security, and report only whether Current session displays a start time and an assurance level or says review unavailable. Do not send session identifiers, passwords, QR images, secrets or codes. This observation is diagnostic and does not certify provider claims. Do not enroll a factor yet solely for headless testing; verified-factor removal is intentionally unavailable in the current UI, and cleanup/access must be established first. The actual-tab inspection bridge or supported injection of this genuine session is needed for independent acceptance; requesting another managed session does not solve it.
 
 Prompt 3 NOT complete. Disposable account and its single test preference row preserved while assisted steps are pending. Safe to continue diagnostic UI observations; not safe to claim acceptance, start Prompt 4, publish, or relax security. No source/live/Sites/provider settings changes.
+## Assisted MFA follow-up — 2026-11-19 20:45 UTC (HEAD 73df2e9)
+USER-ASSISTED UI evidence (not JWT/provider test results): user enrolled an authenticator; Security showed AAL2, Recent authenticator verification active, zero other sessions, sign-out-others enabled; after reload + Refresh security status, still AAL2.
+
+Independent read-only server metadata (exact disposable ID only, counts only; no tokens/secrets/hashes): sessions 1, aal2 sessions 1, verified factors 1, session AMR password 1 + totp 1, privacy rows 0. Retained (excluding disposable): users 1, sessions 0, factors 0 — matches baseline. This corroborates a genuine provider password+TOTP AAL2 session; it does not prove client freshness enforcement.
+
+Session access: sandbox status signed_out; one `lovable preview execute-js` read-only attempt returned skipped / no_active_preview_viewers (nothing ran). Not retried; no bridge substitution.
+
+Status:
+- PASS (server metadata + user UI): password sign-in, TOTP enrollment/verification, AAL2 persists across reload.
+- BLOCKED (no session access): fresh-MFA allow, freshness expiry vs AAL2, wrong/reused approval denial on a real session, refresh-cannot-renew freshness, recovery link, owner privacy request success, sign-out-others effect. Zero other sessions is not revocation proof.
+- No code defect demonstrated; no code changes. Disposable account and preference row preserved pending assisted tests.
+
+Next user-assisted test (existing UI, no credentials in chat): (1) Account & security → Privacy: submit a request; report success text. (2) Wait >10 min, Refresh security status; report whether AAL2 remains but Recent authenticator verification is inactive and sign-out-others disabled. (3) Re-verify authenticator in UI, click Sign out other sessions; report message. Agent then verifies privacy row/session counts read-only.
+Prompt 3 remains incomplete.
