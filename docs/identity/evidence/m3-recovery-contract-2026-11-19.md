@@ -34,3 +34,10 @@ Build OK. Preflight run.
 
 ## Remaining acceptance (unmet)
 A genuine recovery on staging after this fix still needs testing: form opens, reload, cancel, success or MFA-required outcome, used-link replay, and an over-10-minute link. Other Prompt 3 exit criteria are unchanged and still unmet.
+
+## Addendum: provider source evidence (root review, 2026-11-19 22:18Z)
+- Source: supabase/auth master `internal/api/verify.go`, reviewed by root. `verifyGet` parses `params.Type` into an authentication method only on the PKCE path (≈L127–133). The implicit branch issues `issueRefreshToken(..., models.OTP, ...)`, while the PKCE branch uses `issueAuthCode(..., authenticationMethod)` (≈L174–181).
+- These match the scoped metadata observed for the disposable account: an implicit recovery produced `otp`. The deployed version is not independently confirmed. This is reviewed source plus observation, not a version pin.
+- SDK compatibility (auth-js 2.107.0, local): the PKCE code verifier stores a `/PASSWORD_RECOVERY` redirect type, and `exchangeCodeForSession` emits `PASSWORD_RECOVERY` for it. The app's generated client is fixed to the implicit flow and cannot be edited.
+- PKCE option (not implemented): a dedicated recovery-only client with `flowType: "pkce"` and separate storage. It would request the email and exchange the code in the same browser, which should yield a signed `recovery` AMR, and would require `method === "recovery"` with no OTP fallback. It needs no provider-setting or template change, but needs a fresh PKCE email and session-handoff review against AuthProvider. Whether PKCE preserves `recovery` AMR on the deployed backend is UNVERIFIED until that real test.
+- The current fix stays as committed. Generic OTP sessions and URL-type-only markers are already denied by tests. No new email was requested.
