@@ -1,0 +1,1 @@
+- Recovery form eligibility needs fresh otp/recovery AMR plus the startup-captured SDK PASSWORD_RECOVERY intent bound to the same user/session; UX only, because provider JWTs cannot distinguish recovery.
