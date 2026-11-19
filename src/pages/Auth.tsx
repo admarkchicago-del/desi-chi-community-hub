@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Shield } from "lucide-react";
 import { Mail, Lock, User as UserIcon, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { recoveryAuth } from "@/lib/account/recoveryClient";
 import { lovable } from "@/integrations/lovable/index";
 import { beginExplicitSignIn, useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -111,7 +112,7 @@ const Auth = () => {
     setEmailBusy(true); setCooldown(Date.now()+60000);
     try {
       const origin=callbackOrigin(window.location.origin);
-      if (kind==="recovery") await supabase.auth.resetPasswordForEmail(email,{redirectTo:origin+"/reset-password"});
+      if (kind==="recovery") await recoveryAuth().resetPasswordForEmail(email,{redirectTo:origin+"/reset-password"});
       else await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:origin}});
       setNotice(neutralEmailResponse);
     } catch { setNotice(neutralEmailResponse); }

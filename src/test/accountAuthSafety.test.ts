@@ -13,17 +13,19 @@ describe("account security rules", () => {
     expect(recentMfa([{method:"totp",timestamp:1001}],1000)).toBe(false);
   });
   it("rejects another callback origin", () => expect(() => callbackOrigin("https://evil.test")).toThrow());
-  it("a recovery hash cannot turn a normal sign-in into recovery",()=>{
+  it("only fresh signed recovery AMR is recovery; generic otp never is",()=>{
     expect(recentRecovery([{method:"password",timestamp:1000}],1000)).toBeNull();
-    expect(recentRecovery([{method:"otp"}])).toBeNull();
-    expect(recentRecovery([{method:"otp",timestamp:400}],1000)).toBe(400);
-    expect(recentRecovery([{method:"otp",timestamp:399}],1000)).toBeNull();
-    expect(recentRecovery([{method:"otp",timestamp:1001}],1000)).toBeNull();
-    expect(recentRecovery([{method:"otp",timestamp:"1000"}],1000)).toBeNull();
-    const c = {sub:"u1",session_id:"00000000-0000-4000-8000-000000000001",amr:[{method:"otp",timestamp:900}]};
-    expect(recoveryIdentity(c,"u1",undefined,1000)).toBeNull();
-    expect(recoveryIdentity(c,"u1",{userId:"u1",sessionId:c.session_id,observedAt:901},1000)).toBe("u1:"+c.session_id);
-    expect(recoveryIdentity({...c,amr:[{method:"password",timestamp:900}]},"u1",{userId:"u1",sessionId:c.session_id,observedAt:901},1000)).toBeNull();
-    expect(recoveryIdentity(c,"u1",{userId:"u1",sessionId:c.session_id,observedAt:700},1000)).toBeNull();
+    expect(recentRecovery([{method:"otp",timestamp:1000}],1000)).toBeNull();
+    expect(recentRecovery([{method:"recovery"}])).toBeNull();
+    expect(recentRecovery([{method:"recovery",timestamp:400}],1000)).toBe(400);
+    expect(recentRecovery([{method:"recovery",timestamp:399}],1000)).toBeNull();
+    expect(recentRecovery([{method:"recovery",timestamp:1001}],1000)).toBeNull();
+    expect(recentRecovery([{method:"recovery",timestamp:"1000"}],1000)).toBeNull();
+    const c = {sub:"u1",session_id:"00000000-0000-4000-8000-000000000001",amr:[{method:"recovery",timestamp:900}]};
+    expect(recoveryIdentity(c,"u1",1000)).toBe("u1:"+c.session_id);
+    expect(recoveryIdentity({...c,amr:[{method:"otp",timestamp:900}]},"u1",1000)).toBeNull();
+    expect(recoveryIdentity(c,"u2",1000)).toBeNull();
+    expect(recoveryIdentity({...c,session_id:"x"},"u1",1000)).toBeNull();
   });
+
 });

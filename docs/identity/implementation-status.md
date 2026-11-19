@@ -82,3 +82,5 @@ Frontend: revert the gate only if a replacement gate exists. Database: never res
 Remaining gaps: unchanged legacy submitter authority, historical-migration test fixtures and unenumerated hosted settings/cron/provider inventory. Risks: user-clicked outbound navigation and meta-CSP limits. Recommended next: separately authorized portable-diff/source-journal review, with acceptance and fail-closed rollback specified in the signed-in closeout. Exclusions: Prompt 3+, native ticketing, publishing, source writes/provider activation. Safe to review the evidence; no promotion or next phase is automatically authorized.
 
 - 2026-11-19: Recovery AMR contract corrected (provider emits otp; SDK-observed, session-bound recovery intent required). Fresh genuine recovery acceptance pending user. See evidence/m3-recovery-contract-2026-11-19.md.
+
+- 2026-11-19 (later): the OTP + client-intent fallback (bd726bc) was REJECTED by root review and superseded. Recovery now uses a dedicated PKCE recovery client with strict signed `recovery` AMR. Mocked HTTP + real SDK tests only; deployed acceptance pending user. See evidence/m3-recovery-contract-2026-11-19.md.

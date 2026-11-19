@@ -41,3 +41,39 @@ A genuine recovery on staging after this fix still needs testing: form opens, re
 - SDK compatibility (auth-js 2.107.0, local): the PKCE code verifier stores a `/PASSWORD_RECOVERY` redirect type, and `exchangeCodeForSession` emits `PASSWORD_RECOVERY` for it. The app's generated client is fixed to the implicit flow and cannot be edited.
 - PKCE option (not implemented): a dedicated recovery-only client with `flowType: "pkce"` and separate storage. It would request the email and exchange the code in the same browser, which should yield a signed `recovery` AMR, and would require `method === "recovery"` with no OTP fallback. It needs no provider-setting or template change, but needs a fresh PKCE email and session-handoff review against AuthProvider. Whether PKCE preserves `recovery` AMR on the deployed backend is UNVERIFIED until that real test.
 - The current fix stays as committed. Generic OTP sessions and URL-type-only markers are already denied by tests. No new email was requested.
+
+## SUPERSEDED: OTP + intent fallback rejected (root review, 22:20Z)
+The "Fix (UX eligibility only)" section above (bd726bc) is REJECTED and REMOVED. A correctly forged same-user/same-session/now marker on any fresh OTP session would open the form, and the earlier tests only forged mismatching fields. The SDK implicit-flow `PASSWORD_RECOVERY` event comes from the redirect type, not from a signed method. `recoveryIntent.ts`/`recoveryIntentBoot.ts` and the startup import are deleted. `recentRecovery` no longer accepts `otp`.
+
+## Correction: recovery-only PKCE client
+- `src/lib/account/recoveryClient.ts` is a separate SDK client with `flowType: "pkce"`, storageKey `dh-recovery-pkce-v1` and localStorage (same-browser callback/reload). It has no URL detection and no auto refresh. The generated shared client is unedited.
+- The same client requests the email (Auth.tsx), exchanges `?code=` once per page load, verifies claims/user, runs the existing-factor TOTP challenge, updates the password and signs out.
+- Main-client isolation: the shared implicit client only consumes `?code=` when its own `-code-verifier` exists, and it never creates one. The recovery client never reads the shared key.
+- Eligibility: verified `getClaims` + `getUser`, sub = user, a UUID session_id, and a fresh (≤600 s, not future) `recovery` AMR. The exchange must also report redirectType `recovery`, derived from the stored verifier suffix; the AMR check stays authoritative. Generic otp/password/magiclink/totp, URL `type=recovery` and sessionStorage markers never qualify.
+- MFA: if a verified TOTP factor exists and aal≠aal2, the page asks for a user-entered 6-digit code for that existing factor. After verification the binding must be unchanged (same user:session) or the form closes. Nothing is enrolled or removed.
+- `insufficient_aal` and `reauthentication_needed` now get distinct truthful messages. Each is sent once, with no retry.
+- Success: the recovery session signs out (local) and the user is asked to sign in normally. No session transplant; the original normal session is untouched.
+- The code is stripped from the address immediately. A remount shares the single exchange. Failed, replayed or foreign-browser (no verifier) exchanges close the form.
+- Preserved: the operation token, a recheck immediately before dispatch, cancel/unmount/replacement revocation, truthful in-flight outcome, no auto-retry and late-outcome isolation.
+
+## Tests (22:2xZ)
+- `accountRecoveryPkce.test.ts` 6/6. Uses the REAL auth-js SDK with mocked HTTP and covers:
+  - the S256 challenge equalling the SHA-256 of the stored verifier;
+  - the token call carrying `auth_code` + the exact verifier, with the verifier consumed;
+  - typed claims → identity;
+  - replayed, foreign, provider-rejected and non-recovery-verifier exchanges denied;
+  - an exchanged otp-AMR session denied;
+  - only the recovery storage key written.
+- `accountAuthLifecycle.test.tsx` 30/30 (mocked recovery client). Adds:
+  - generic OTP with a correctly forged marker + URL type denied;
+  - password/magiclink/totp denied;
+  - failed exchange closing the form and stripping the code;
+  - the shared client never consulted;
+  - MFA wrong-code / success / binding-change;
+  - reauthentication_needed being distinct;
+  - success requiring a normal sign-in.
+- `accountAuthSafety.test.ts` 13/13. Preflight OK.
+- No provider writes, emails, Auth writes, settings/template changes or cleanup.
+
+## Remaining acceptance (unmet)
+Deployed backend PKCE recovery AMR is UNVERIFIED. It needs one fresh user-assisted request from the corrected staging page, with the link opened in the same browser. Recovery reload/cancel/replay/success and MFA-step outcomes against the real provider are pending. Client gating does not protect direct provider endpoints.
