@@ -183,6 +183,13 @@
       "when": 1794782303206,
       "tag": "0025_m3_account_owner_table_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795123658858,
+      "tag": "0026_m3_revoke_security_target_execute",
+      "breakpoints": true
     }
   ]
 }
