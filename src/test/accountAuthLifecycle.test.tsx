@@ -37,6 +37,7 @@ vi.mock("@/lib/account/security", () => ({ securityRpc: async (name: string) => 
 
 import { AuthProvider, useAuth, CLOSED_SESSION_KEY } from "@/hooks/useAuth";
 import ResetPassword from "@/pages/ResetPassword";
+import { recordRecoveryIntent, readRecoveryIntent, installRecoveryIntentListener, RECOVERY_INTENT_KEY } from "@/lib/account/recoveryIntent";
 
 const jwt = (sid: string) => `h.${btoa(JSON.stringify({ session_id: sid })).replace(/=+$/, "")}.s`;
 const sid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -105,7 +106,8 @@ describe("AuthProvider lifecycle (mocked provider)", () => {
 });
 
 describe("ResetPassword lifecycle (mocked provider)", () => {
-  const recovery = (n: number, ts = now()) => { m.session = sess("u1", n); m.claims = { sub: "u1", session_id: sid(n), amr: [{ method: "recovery", timestamp: ts }] }; };
+  // Provider semantics: a recovery-link session carries AMR "otp"; the SDK-observed intent binds it.
+  const recovery = (n: number, ts = now(), intent = true) => { m.session = sess("u1", n); m.claims = { sub: "u1", session_id: sid(n), amr: [{ method: "otp", timestamp: ts }] }; if (intent) recordRecoveryIntent(m.session, ts); };
   const fill = () => { fireEvent.change(screen.getByLabelText("New password"), { target: { value: "longpassword" } }); fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "longpassword" } }); };
   it("a persisted fresh recovery session opens the form on reload/remount without the event", async () => {
     recovery(1); mount(<ResetPassword />); await flush();
@@ -190,5 +192,39 @@ describe("ResetPassword lifecycle (mocked provider)", () => {
     m.updateUser = async () => { m.session = sess("u2", 2); m.claims = { sub: "u2", session_id: sid(2), amr: [{ method: "recovery", timestamp: now() }] }; emit("SIGNED_IN", m.session); return { error: null }; };
     await submitForm(); await flush();
     expect(screen.queryByText(/earlier recovery form/)).toBeNull();
+  });
+  it("a fresh OTP sign-in without an observed recovery redirect never opens the form", async () => {
+    recovery(1, now(), false); mount(<ResetPassword />); await flush();
+    expect(screen.queryByLabelText("New password")).toBeNull();
+  });
+  it.each([
+    ["malformed", "not-json"],
+    ["other session", JSON.stringify({ userId: "u1", sessionId: sid(9), observedAt: now() })],
+    ["other user", JSON.stringify({ userId: "u2", sessionId: sid(1), observedAt: now() })],
+    ["expired", JSON.stringify({ userId: "u1", sessionId: sid(1), observedAt: now() - 601 })],
+    ["future", JSON.stringify({ userId: "u1", sessionId: sid(1), observedAt: now() + 60 })],
+  ])("forged or mismatched recovery marker (%s) is denied", async (_l, raw) => {
+    recovery(1, now(), false); sessionStorage.setItem(RECOVERY_INTENT_KEY, raw); mount(<ResetPassword />); await flush();
+    expect(screen.queryByLabelText("New password")).toBeNull();
+  });
+  it("the startup listener records only PASSWORD_RECOVERY and clears on sign-out or another session", () => {
+    let cb: any; installRecoveryIntentListener({ onAuthStateChange: (f: any) => { cb = f; } });
+    cb("SIGNED_IN", sess("u1", 1)); expect(readRecoveryIntent()).toBeNull();
+    cb("PASSWORD_RECOVERY", sess("u1", 1)); expect(readRecoveryIntent()?.sessionId).toBe(sid(1));
+    expect(sessionStorage.getItem(RECOVERY_INTENT_KEY)).not.toMatch(/h\./);
+    cb("TOKEN_REFRESHED", sess("u1", 1)); expect(readRecoveryIntent()).not.toBeNull();
+    cb("SIGNED_IN", sess("u1", 2)); expect(readRecoveryIntent()).toBeNull();
+    cb("PASSWORD_RECOVERY", sess("u1", 1)); cb("SIGNED_OUT", null); expect(readRecoveryIntent()).toBeNull();
+  });
+  it("provider MFA requirement is reported truthfully, once, and closes the form", async () => {
+    recovery(1); m.updateUser = async () => ({ error: { code: "insufficient_aal" } }); mount(<ResetPassword />); await flush();
+    fill(); await act(async () => { fireEvent.submit(screen.getByLabelText("New password").closest("form")!); }); await flush();
+    expect(m.updateCalls).toBe(1); expect(screen.getByText(/requires an authenticator check/)).toBeTruthy();
+    expect(screen.queryByLabelText("New password")).toBeNull();
+  });
+  it("cancel clears the recovery marker so reload stays closed", async () => {
+    recovery(1); mount(<ResetPassword />); await flush();
+    await act(async () => { fireEvent.click(screen.getByText(/Cancel and return/)); }); await flush();
+    expect(readRecoveryIntent()).toBeNull();
   });
 });

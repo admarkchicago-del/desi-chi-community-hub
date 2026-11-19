@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callbackOrigin, recoveryIdentity } from "@/lib/account/authSafety";
+import { clearRecoveryIntent, readRecoveryIntent } from "@/lib/account/recoveryIntent";
+
+function mfaRequired(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === "insufficient_aal" || code === "reauthentication_needed";
+}
 
 type Phase = "checking" | "ready" | "submitting" | "done" | "closed";
 
@@ -43,7 +49,7 @@ export default function ResetPassword() {
     const claims = await supabase.auth.getClaims();
     const user = await supabase.auth.getUser();
     if (claims.error || user.error) return null;
-    return recoveryIdentity(claims.data?.claims as Record<string, unknown> | undefined, user.data.user?.id);
+    return recoveryIdentity(claims.data?.claims as Record<string, unknown> | undefined, user.data.user?.id, readRecoveryIntent());
   }
 
   useEffect(() => {
@@ -85,7 +91,7 @@ export default function ResetPassword() {
     // and provider link revocation is not implied.
     const inFlight = phaseRef.current === "submitting" && dispatched.current;
     const hadRecovery = bound.current !== null;
-    generation.current++; revokeOperation(); bound.current = null;
+    generation.current++; revokeOperation(); bound.current = null; if (!inFlight) clearRecoveryIntent();
     move("closed", inFlight ? "Cancelled. A password change was already sent and cannot be recalled; its result will be shown here." : "Recovery form cancelled.");
     window.history.replaceState(null, "", window.location.pathname);
     if (hadRecovery && !inFlight) {
@@ -120,6 +126,7 @@ export default function ResetPassword() {
     try { ({ error } = await supabase.auth.updateUser({ password })); } catch { unknown = true; }
     dispatched.current = false;
     const text = unknown ? "The password change was sent but its result could not be confirmed. No automatic retry was made; try signing in to check."
+      : error && mfaRequired(error) ? "The sign-in service requires an authenticator check for this account before a password change. The password was not changed."
       : error ? "The password change was sent and was not accepted."
       : "Password updated.";
     // A replacement session remounts this page; scope the outcome to the initiating account.
@@ -128,8 +135,9 @@ export default function ResetPassword() {
     if (!alive.current) return;
     if (operation.current !== op) { move("closed", `Cancelled after sending: ${text}`); return; }
     revokeOperation();
-    if (!error && !unknown) { bound.current = null; move("done", "Password updated. You can now continue to your account."); return; }
+    if (!error && !unknown) { bound.current = null; clearRecoveryIntent(); move("done", "Password updated. You can now continue to your account."); return; }
     if (unknown || changedDuringSubmit.current) { bound.current = null; move("closed", unknown ? text : "The password change was not confirmed and the session changed. Open a new recovery link."); return; }
+    if (mfaRequired(error)) { bound.current = null; move("closed", text); return; }
     move("ready", "The password change was not accepted. Check the requirements and try again.");
   }
 

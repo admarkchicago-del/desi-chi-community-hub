@@ -1,5 +1,7 @@
 // STAGING-ONLY: must stay the first import (strip from portable patch).
 import "@/lib/staging/transportGuard";
+// Must load before routes: captures the SDK recovery-link event (identity/session ids only).
+import "@/lib/account/recoveryIntentBoot";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";

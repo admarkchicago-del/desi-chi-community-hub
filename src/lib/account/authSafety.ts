@@ -21,13 +21,24 @@ export function callbackOrigin(origin: string): string {
 
 export const neutralEmailResponse = "If this address is eligible, an email will arrive with the next step.";
 
-/** Application recovery window; it does not impose policy on provider endpoints. */
-export function recentRecovery(amr: unknown, now = Date.now() / 1000): boolean {
-  return Array.isArray(amr) && amr.some(entry => entry?.method === "recovery" && typeof entry.timestamp === "number" && Number.isFinite(entry.timestamp) && entry.timestamp <= now && now - entry.timestamp <= 600);
+/** Fresh email-link authentication (provider records recovery links as "otp"). Not recovery on its own. */
+export function recentRecovery(amr: unknown, now = Date.now() / 1000): number | null {
+  if (!Array.isArray(amr)) return null;
+  const hit = amr.filter(e => (e?.method === "otp" || e?.method === "recovery") && typeof e.timestamp === "number" && Number.isFinite(e.timestamp) && e.timestamp <= now && now - e.timestamp <= 600).map(e => e.timestamp as number);
+  return hit.length ? Math.max(...hit) : null;
 }
 
-export function recoveryIdentity(claims: Record<string, unknown> | undefined, userId: string | undefined): string | null {
-  if (!claims || !userId || claims.sub !== userId || typeof claims.session_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(claims.session_id) || !recentRecovery(claims.amr)) return null;
+export type RecoveryIntentLike = { userId: string; sessionId: string; observedAt: number } | null | undefined;
+/**
+ * UX eligibility only: verified claims (sub/session_id/fresh email-link AMR) AND an SDK-observed
+ * recovery redirect bound to the same user and provider session within the same 10-minute window.
+ * A fresh OTP/magic-link sign-in without that observation never qualifies.
+ */
+export function recoveryIdentity(claims: Record<string, unknown> | undefined, userId: string | undefined, intent?: RecoveryIntentLike, now = Date.now() / 1000): string | null {
+  if (!claims || !userId || claims.sub !== userId || typeof claims.session_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(claims.session_id)) return null;
+  const authAt = recentRecovery(claims.amr, now);
+  if (authAt === null || !intent || intent.userId !== userId || intent.sessionId !== claims.session_id) return null;
+  if (!Number.isFinite(intent.observedAt) || intent.observedAt > now + 5 || now - intent.observedAt > 600 || intent.observedAt < authAt - 60) return null;
   return `${userId}:${claims.session_id}`;
 }
 
