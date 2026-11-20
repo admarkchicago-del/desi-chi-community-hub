@@ -125,3 +125,41 @@ Timeline (user-reported): completed reset -> fresh sign-in with new password (no
 ### Remaining (unmet)
 - Discriminating checkpoint above (required before classifying normal-session preservation).
 - Direct provider endpoint enforcement remains not proven by UI gating; Prompt 3 not complete.
+
+## Update 2026-11-20 21:xxZ: checkpoint result and NEW fresh-link failure
+
+### User-assisted results (reported, not independently verified)
+| Check | Result | Basis |
+|---|---|---|
+| Checkpoint: normal AAL1 tab stays signed in until recovery TOTP verify, signs out after verify and BEFORE Cancel | Observed (user-reported) | Supports the provider lower-AAL invalidation candidate (`InvalidateSessionsWithAALLessThan`) as the timing of the earlier sign-out; not caused by Cancel. Not an app defect. Exact provider version still unconfirmed. |
+| Fresh link (never opened, before any authenticator prompt) | **FAILED** (user screenshot: "invalid, expired or already used, or was opened in a different browser") | This is a NEW fresh-link acceptance failure, NOT a replay pass. |
+Earlier PASS rows (PKCE recovery + TOTP + new password + sign-in, replay denial, reload/cancel) are preserved unchanged.
+
+### Investigation (auth-js 2.107.0 source, `dist/module/GoTrueClient.js`)
+- PKCE stores ONE verifier slot `<storageKey>-code-verifier` (JSON `"<verifier>/recovery"`); `_exchangeCodeForSession` reads it, POSTs, and removes it on success or failure (L1511-1546).
+- The SDK also removes that slot outside the exchange: `_removeSession` (every `signOut`, L4165; refresh failure; session-missing `getUser`, L2577), `updateUser` error (L2742), and **every rejected `resetPasswordForEmail`** (L3603) after it has already overwritten the slot with the rejected request's verifier.
+- Normal shared client: `_isPKCECallback` requires its own verifier (L3209); it never acts on the recovery `?code=` and never strips it. No shared-initialization or brokered-storage interference found.
+- Gate: a failed or cancelled attempt is superseded by a new callback whose exchange succeeds (tested).
+
+### Reproduction (real SDK, real Auth request path, real ResetPassword; mocked provider enforcing S256 PKCE and single-use flow states)
+`src/test/accountRecoveryVerifierLifecycle.test.tsx`, run against the PRE-FIX code: control PASS; these three produced 0 password fields and the exact user-visible "invalid, expired or already used, or was opened in a different browser" text for a fresh, never-used link:
+1. repeat Forgot-password request rejected by the provider (429 rate limit) -> first email's verifier deleted;
+2. an older recovery tab's local sign-out (Cancel/success/dispose) -> newer pending verifier deleted;
+3. a rejected password update in another recovery tab -> newer pending verifier deleted.
+Demonstrated defect class: verifier destruction by non-exchange operations. **Which of these (if any) occurred in the user's run is NOT established**; the user's sequence of requests/tabs is not recorded. Other possible causes remain: a newer successful request superseding the opened email (inherent single slot), opening in another browser context, or a provider-side link error.
+
+### Fix (`src/lib/account/recoveryClient.ts`, `src/pages/Auth.tsx`)
+- Recovery client storage wrapper: the verifier slot can be removed only during this tab's own code exchange; sign-out, update errors and session-missing reads no longer erase it.
+- `requestRecoveryEmail`: a definitive 4xx rejection restores the previous verifier; an unknown outcome keeps the new one. The same neutral message is shown, plus "Open only the newest recovery email, in this same browser."
+- Not changed: strict signed `recovery` AMR + session binding, callback gate, cancel tombstone, no retries, MFA handling, normal-client isolation. A lingering verifier grants nothing alone (provider binds it to the emailed code).
+
+### Staging-only diagnostic references (`src/lib/account/recoveryDiagnostics.ts`)
+Closed reset page appends "Staging reference: <label>" only when the backend is the isolated staging ref; nothing is logged or sent. Labels are fixed strings: `verifier_missing`, `verifier_not_recovery`, `exchange_rejected_{flow_state_not_found|flow_state_expired|bad_code_verifier|validation_failed|over_request_rate_limit|session_not_found|other}`, `exchange_unreachable`, `exchange_not_recovery`, `exchange_no_session`, `link_error_{otp_expired|access_denied|flow_state_expired|flow_state_not_found|other}`, `callback_malformed`, `callback_unexpected_format`, `cancelled`, `blocked`, `no_recovery_session`, `identity_unverified`, `signed_recovery_missing`, `session_denied`, `session_replaced`, `recovery_session_ended`, `verification_unavailable`, `untrusted_origin`. Unknown provider/URL codes map to `other`; tests assert no code, verifier, token, email or user id appears. Promotion: the display module renders nothing outside staging; remove it with other staging artifacts.
+
+### Tests (local, mocked provider; not hosted Auth)
+New file 13/13 (pre-fix: 3 genuine fresh-link failures reproduced). Affected recovery/auth suites 84/84 (`accountRecoveryVerifierLifecycle`, `accountRecoveryCallbackSdk`, `accountRecoveryPkce`, `accountRecoveryClientIsolation`, `accountAuthLifecycle`, `accountAuthSafety`). Preflight OK. Build OK. No Auth writes, emails, settings/template changes or cleanup.
+
+### Remaining (unmet)
+- Fresh-link acceptance after this fix (user-assisted; the staging reference will discriminate the cause if it fails again).
+- Normal-session preservation: provider lower-AAL invalidation on recovery TOTP verify is expected provider behaviour; an AAL1 normal tab will be signed out. Classify as a documented provider limitation, not an app pass.
+- Direct provider endpoint enforcement not proven by UI gating; Prompt 3 not complete.

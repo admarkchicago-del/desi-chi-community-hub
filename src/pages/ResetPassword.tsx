@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callbackOrigin, recoveryIdentity } from "@/lib/account/authSafety";
 import { recoveryAuth } from "@/lib/account/recoveryClient";
+import { recoveryReference } from "@/lib/account/recoveryDiagnostics";
 import { beginRecoveryCallback, cancelRecoveryAttempt, currentRecoveryAttempt, parseRecoveryCallback, recoveryGateDecision, recoverySessionDenied, retireRecoverySession, type GateDecision } from "@/lib/account/recoveryCallback";
 
 const errorCode = (error: unknown) => (error as { code?: unknown } | null)?.code;
@@ -17,8 +18,10 @@ type RecoveryState = { identity: string; factorId: string | null } | null;
 let lateOutcome: { userId: string; text: string } | null = null;
 const outcomeSubscribers = new Set<() => void>();
 const FAILED_LINK = "This recovery link is invalid, expired or already used, or was opened in a different browser. Request a new one.";
-function gateMessage(reason: Extract<GateDecision, { kind: "closed" }>["reason"]) {
-  return reason === "failed" ? FAILED_LINK : reason === "cancelled" ? "Recovery was cancelled. Open a new recovery link to continue." : "Open a valid, recent password-recovery link to continue.";
+const NO_RECOVERY = "Open a valid, recent password-recovery link to continue.";
+function gateMessage(gate: Extract<GateDecision, { kind: "closed" }>) {
+  const text = gate.reason === "failed" ? FAILED_LINK : gate.reason === "cancelled" ? "Recovery was cancelled. Open a new recovery link to continue." : NO_RECOVERY;
+  return text + recoveryReference(gate.ref);
 }
 const sessionOf = (identity: string | null) => identity?.split(":")[1] ?? null;
 function publishLateOutcome(identity: string, text: string) {
@@ -53,23 +56,26 @@ export default function ResetPassword() {
   const revokeOperation = () => { operation.current = 0; };
   const currentPhase = (): Phase => phaseRef.current;
 
-  async function currentState(): Promise<RecoveryState> {
+  // `ref` is a fixed diagnostic label for why no recovery identity was established; it never decides eligibility.
+  async function inspect(): Promise<{ st: RecoveryState; ref: string | null }> {
     const auth = recoveryAuth();
     const claims = await auth.getClaims();
     const user = await auth.getUser();
-    if (claims.error || user.error) return null;
     const c = claims.data?.claims as Record<string, unknown> | undefined;
+    if (claims.error || !c) return { st: null, ref: "no_recovery_session" };
+    if (user.error || !user.data.user) return { st: null, ref: "identity_unverified" };
     const identity = recoveryIdentity(c, user.data.user?.id);
-    if (!identity) return null;
+    if (!identity) return { st: null, ref: "signed_recovery_missing" };
     const factor = (user.data.user?.factors ?? []).find(f => f.status === "verified" && f.factor_type === "totp");
-    return { identity, factorId: factor && c?.aal !== "aal2" ? factor.id : null };
+    return { st: { identity, factorId: factor && c?.aal !== "aal2" ? factor.id : null }, ref: null };
   }
+  async function currentState(): Promise<RecoveryState> { return (await inspect()).st; }
   async function currentIdentity(): Promise<string | null> { const st = await currentState(); return st && !st.factorId ? st.identity : null; }
   const factorRef = useRef<string | null>(null);
 
   useEffect(() => {
     alive.current = true;
-    try { callbackOrigin(window.location.origin); } catch { move("closed", "Password recovery is not available on this address."); return () => { alive.current = false; }; }
+    try { callbackOrigin(window.location.origin); } catch { move("closed", "Password recovery is not available on this address." + recoveryReference("untrusted_origin")); return () => { alive.current = false; }; }
     const showLate = () => {
       const userId = bound.current?.split(":")[0];
       if (alive.current && lateOutcome && userId && lateOutcome.userId === userId) setMessage(lateOutcome.text);
@@ -80,16 +86,16 @@ export default function ResetPassword() {
     if (cb.present) { window.history.replaceState(null, "", window.location.pathname); beginRecoveryCallback(cb); }
     const stale = (version: number) => !alive.current || version !== generation.current
       || phaseRef.current === "done" || phaseRef.current === "closed" || phaseRef.current === "submitting" || phaseRef.current === "verifying";
-    const closeFor = (gate: Extract<GateDecision, { kind: "closed" }>) => { bound.current = null; move("closed", gateMessage(gate.reason)); };
+    const closeFor = (gate: Extract<GateDecision, { kind: "closed" }>) => { bound.current = null; move("closed", gateMessage(gate)); };
     const validate = async (version: number) => {
       if (stale(version)) return;
       const before = recoveryGateDecision();
       // Nothing is eligible until this callback's exchange has definitively succeeded.
       if (before.kind === "pending") return;
       if (before.kind === "closed") { closeFor(before); return; }
-      let st: RecoveryState = null;
-      try { st = await currentState(); }
-      catch { if (!stale(version)) { bound.current = null; move("closed", "This recovery session could not be verified."); } return; }
+      let st: RecoveryState = null; let ref: string | null = null;
+      try { ({ st, ref } = await inspect()); }
+      catch { if (!stale(version)) { bound.current = null; move("closed", "This recovery session could not be verified." + recoveryReference("verification_unavailable")); } return; }
       if (stale(version)) return;
       const gate = recoveryGateDecision();
       if (gate.kind === "pending") return;
@@ -97,8 +103,8 @@ export default function ResetPassword() {
       if (gate.requireSessionId !== before.requireSessionId) return; // the exchange outcome schedules its own validation
       const identity = st?.identity ?? null;
       const sid = sessionOf(identity);
-      if (identity && gate.requireSessionId && sid !== gate.requireSessionId) { bound.current = null; move("closed", "A different session replaced this recovery. Open a new recovery link."); return; }
-      if (!identity || recoverySessionDenied(sid)) { bound.current = null; move("closed", "Open a valid, recent password-recovery link to continue."); return; }
+      if (identity && gate.requireSessionId && sid !== gate.requireSessionId) { bound.current = null; move("closed", "A different session replaced this recovery. Open a new recovery link." + recoveryReference("session_replaced")); return; }
+      if (!identity || recoverySessionDenied(sid)) { bound.current = null; move("closed", NO_RECOVERY + recoveryReference(identity ? "session_denied" : ref)); return; }
       if (bound.current && bound.current !== identity) { bound.current = null; revokeOperation(); move("closed", "A different session replaced this recovery. Open a new recovery link."); return; }
       bound.current = identity; factorRef.current = st!.factorId;
       move(st!.factorId ? "mfa" : "ready", st!.factorId ? "Enter the current code from your authenticator app to continue." : undefined); showLate();
@@ -112,7 +118,7 @@ export default function ResetPassword() {
       // INITIAL_SESSION/SIGNED_IN (including the exchange's own) cannot decide while the exchange is pending.
       if (recoveryGateDecision().kind === "pending") return;
       const version = ++generation.current;
-      if (event === "SIGNED_OUT") { bound.current = null; move("closed", "The recovery session ended. Open a new recovery link."); return; }
+      if (event === "SIGNED_OUT") { bound.current = null; move("closed", "The recovery session ended. Open a new recovery link." + recoveryReference("recovery_session_ended")); return; }
       setTimeout(() => { void validate(version); }, 0);
     });
     const attempt = currentRecoveryAttempt();
