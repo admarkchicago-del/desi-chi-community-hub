@@ -101,3 +101,22 @@ Earlier statements in this file that ede1cf7 makes failed/replayed callbacks or 
 
 ### Remaining acceptance (unmet)
 Deployed PKCE recovery AMR, form open, reload, cancel, replay, success and MFA outcomes against the real provider remain unverified pending one fresh user-assisted recovery. Client gating still does not protect direct provider password endpoints.
+
+## User-assisted PKCE recovery results after 9bfdc5f (2026-11-20, user-reported with screenshots)
+
+| Check | Result | Basis |
+|---|---|---|
+| Same-browser PKCE recovery link -> existing TOTP challenge -> verify -> new password -> sign-in with new password | PASS (user-assisted) | screenshots of challenge/form; sign-in reported |
+| Used email link replay | PASS (user-assisted) | rejected without fields, screenshot |
+| Fresh recovery: fields persist after reload; gone after Cancel and clean /reset-password reload | PASS (user-assisted UI) | user report |
+| Original normal signed-in tab preserved | FAILED as originally expected; reclassified below | signed out after refresh |
+
+### Investigation of the normal-tab sign-out
+- App code (concrete): the recovery client uses its own storage key `dh-recovery-pkce-v1`; the SDK's cross-tab BroadcastChannel and storage events are keyed by storage key, so they cannot reach the normal client. Every recovery sign-out uses `scope: "local"`. No app code issues a global sign-out from the reset page. New real-SDK test `src/test/accountRecoveryClientIsolation.test.ts` (mocked transport): recovery local sign-out sends only `logout?scope=local`, removes only the recovery key, emits no `SIGNED_OUT` on the normal client, normal refresh token unchanged. 1/1 pass. No app defect demonstrated.
+- Provider semantics (primary source, supabase/auth master `internal/models/user.go` `UpdatePassword`, called from `internal/api/user.go` UserUpdate): a successful password change runs `LogoutAllExceptMe(session)` — deletes every other session of the user, "to ensure reauthentication after password change". The earlier successful recovery password change therefore revokes the normal tab's refresh session; its still-valid access token keeps the tab looking signed in until the next refresh, when refresh fails and the SDK signs out. Deployed version unconfirmed.
+- Scoped read-only metadata (exact disposable ID, 2026-11-20 21:02 UTC): 0 sessions now. Consistent with revocation, but cannot time it; causality for the specific tab is a strong hypothesis, not proven.
+- Correction to expected outcome: after a completed recovery password change, other sessions ending is intended provider security behaviour, not a failure. "Normal session preserved" applies only to recovery attempts that are cancelled/denied with no password change since the normal session was created. Not changed: no bypass to retain revoked sessions.
+
+### Remaining (unmet)
+- Optional decisive checkpoint: sign in normally in tab A, note Security -> Current session start time; in a separate private window run a recovery and Cancel before any password; refresh tab A. Expected: still signed in with the same start time. If signed out, that is an app/provider defect to investigate. Then (optional) complete a recovery password change and confirm tab A signs out on refresh (expected).
+- Direct provider endpoint enforcement remains not proven by UI gating; Prompt 3 not complete.
