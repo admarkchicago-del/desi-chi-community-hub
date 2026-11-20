@@ -34,3 +34,15 @@ Requires: a user-controlled synthetic inbox address not already registered. Asse
 1. Root approval of the probe route (item 10) and a time window when the disposable user can sign in with password + TOTP.
 2. For item 13: one synthetic inbox address you control.
 3. For item 14: approval of the staging-only ban function mechanism.
+
+## Item 10 — corrected against actual catalog (supersedes the proposed cases above)
+Catalog facts (read-only): `account_security_approve_v1(_action,_target)` requires a mapped action (`account_security_action_tables_v1`), fresh MFA (`account_security_require_v1` → 42501), then a STAFF role (42501 'Not authorized'), and writes an approval row. `account_security_consume_v1` requires mapped action, freshness, then an unconsumed exact approval (42501). Both granted EXECUTE to authenticated, not anon. `account_privacy_request_v1('export')` checks only an active session (not freshness) and dedups to an existing pending row — not a freshness denial test, so it is NOT called. No `account.privacy_request` literal exists. Positive approve→consume, target binding and replay need a staff role and the shared transactional wrapper: LEFT PENDING (synthetic SQL only).
+Implemented `/staging/assurance-probe` (staging-only `src/lib/staging/assuranceProbe.ts`, `src/pages/staging/AssuranceProbe.tsx`). User-triggered button only; gated to staging backend/origin and exact user 4d9375f8 (no calls otherwise); normal client session; shows only PASS/FAIL, outcome, SQLSTATE.
+Fixed calls / assertions:
+1. `account_security_summary_v1()` → reads fresh_mfa (boolean).
+2. `account_security_require_v1()` → allowed iff fresh_mfa true, else 42501 (server/page consistency).
+3. `account_security_approve_v1('jobs_renew', {})` → 42501 (stale: freshness; fresh: non-staff). No row written either way.
+4. `account_security_consume_v1('jobs_renew', {})` → 42501 (no approval).
+5. `account_security_approve_v1('staging_probe_unmapped_action', {})` → 42501 (unreviewed action).
+Unit tests (mock client): 5/5. Not yet run against a real session.
+Next genuine user step: sign in at the staging preview with the disposable password, open /staging/assurance-probe, press Run check (expect "Recent verification: no", all PASS); then on the Security page verify the authenticator code, return within 10 minutes and run again (expect "yes", all PASS); screenshot both.

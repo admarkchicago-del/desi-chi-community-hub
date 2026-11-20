@@ -36,6 +36,7 @@ import PublicSiteScale from "@/components/layout/PublicSiteScale";
 import DormantTicketingGate from "@/components/events/DormantTicketingGate";
 import StagingBanner from "@/components/layout/StagingBanner";
 import Index from "./pages/Index.tsx";
+const StagingAssuranceProbe = lazy(() => import("./pages/staging/AssuranceProbe.tsx"));
 const Directory = lazy(() => import("./pages/Directory.tsx"));
 const DirectoryCategory = lazy(() => import("./pages/DirectoryCategory.tsx"));
 const DirectoryCity = lazy(() => import("./pages/DirectoryCity.tsx"));
@@ -419,6 +420,7 @@ const App = () => (
               <Route path="/videos/location/:state" element={<LocationRedirect section="/videos" />} />
               <Route path="/reels/location/:state" element={<LocationRedirect section="/reels" />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="/staging/assurance-probe" element={<StagingAssuranceProbe />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             </Suspense>
