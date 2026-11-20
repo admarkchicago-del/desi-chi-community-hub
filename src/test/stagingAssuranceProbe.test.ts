@@ -1,13 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
-import { probeGate, runAssuranceProbe, PROBE_USER_ID, PROBE_ACTION } from "@/lib/staging/assuranceProbe";
+import { probeGate, runAssuranceProbe, PROBE_USER_ID, PROBE_ACTION, type ProbeClient } from "@/lib/staging/assuranceProbe";
+type RpcResult = Awaited<ReturnType<ProbeClient["rpc"]>>;
 
 vi.mock("@/lib/staging/environment", () => ({ isStagingCopy: () => true, configuredBackendError: () => null }));
 const deny = { data: null, error: { code: "42501" } };
 const client = (uid: string | null, fresh: boolean, over: Record<string, unknown> = {}) => {
   const calls: [string, unknown][] = [];
-  const rpc = vi.fn(async (fn: string, args?: unknown) => {
+  const rpc = vi.fn(async (fn: string, args?: unknown): Promise<RpcResult> => {
     calls.push([fn, args]);
-    if (fn in over) return over[fn];
+    if (fn in over) return over[fn] as RpcResult;
     if (fn === "account_security_summary_v1") return { data: { fresh_mfa: fresh }, error: null };
     if (fn === "account_security_require_v1") return fresh ? { data: null, error: null } : deny;
     return deny;
