@@ -10,7 +10,7 @@ Baseline timestamp: 2026-11-14 UTC. Current target: isolated staging project cd5
 | 4–13 | Not started | Not run | Prompt 3 exits not met; not authorized |
 | 14–16 | Deferred optional releases | Not run | Separate admission/payment/ranking approval; no activation |
 
-## Update 2026-11-20: PKCE recovery user-assisted PASS (challenge, new password, replay deny, reload/cancel). Normal-tab sign-out traced to provider revoke-other-sessions on password change (hypothesis, source-backed); cancel-only preservation checkpoint pending. See m3-recovery-contract evidence.
+## Update 2026-11-20: PKCE recovery user-assisted PASS (challenge, new password, replay deny, reload/cancel). Normal-tab sign-out after cancelled recovery: cause unknown; provider TOTP-verify invalidation of lower-AAL sessions is a candidate; three-point checkpoint pending. See m3-recovery-contract evidence.
 
 ## Prompt 1 (historical record, unchanged in substance)
 Prompt 1 changed only Markdown under docs/identity on the source baseline. Its statements "no runtime changes", "isolation unavailable" and "no later prompt authorized" describe that moment only.
