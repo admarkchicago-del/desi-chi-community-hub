@@ -45,7 +45,7 @@ describe("recovery PKCE client (real SDK, mocked provider HTTP)", () => {
     const verifier = stored.split("/")[0];
     expect(await sha256b64u(verifier)).toBe(recover.body.code_challenge);
 
-    expect(await exchangeRecoveryCode("code-1")).toBe(true);
+    expect((await exchangeRecoveryCode("code-1")).ok).toBe(true);
     const token = calls.find(c => c.url.includes("grant_type=pkce"))!;
     expect(token.body).toEqual({ auth_code: "code-1", code_verifier: verifier });
     expect(localStorage.getItem(`${RECOVERY_STORAGE_KEY}-code-verifier`)).toBeNull();
@@ -57,31 +57,31 @@ describe("recovery PKCE client (real SDK, mocked provider HTTP)", () => {
   });
   it("a replayed code (verifier consumed) never exchanges or opens", async () => {
     await recoveryAuth().resetPasswordForEmail("test@example.invalid", { redirectTo: "http://localhost:8080/reset-password" });
-    expect(await exchangeRecoveryCode("code-1")).toBe(true);
+    expect((await exchangeRecoveryCode("code-1")).ok).toBe(true);
     resetRecoveryClientForTests(); localStorage.clear(); resetRecoveryExchangesForTests(); calls = [];
-    expect(await exchangeRecoveryCode("code-1")).toBe(false);
+    expect((await exchangeRecoveryCode("code-1")).ok).toBe(false);
     expect(calls.some(c => c.url.includes("grant_type=pkce"))).toBe(false);
   });
   it("a code from a different browser (no verifier) never exchanges", async () => {
-    expect(await exchangeRecoveryCode("foreign")).toBe(false);
+    expect((await exchangeRecoveryCode("foreign")).ok).toBe(false);
     expect(calls.some(c => c.url.includes("grant_type=pkce"))).toBe(false);
   });
   it("a provider-rejected or malformed exchange yields no session", async () => {
     await recoveryAuth().resetPasswordForEmail("test@example.invalid", { redirectTo: "http://localhost:8080/reset-password" });
     tokenResponse = () => json(403, { code: "flow_state_expired", msg: "expired" });
-    expect(await exchangeRecoveryCode("bad")).toBe(false);
+    expect((await exchangeRecoveryCode("bad")).ok).toBe(false);
     expect((await recoveryAuth().getSession()).data.session).toBeNull();
   });
   it("a non-recovery PKCE sign-in (verifier without the recovery suffix) is not accepted", async () => {
     await recoveryAuth().resetPasswordForEmail("test@example.invalid", { redirectTo: "http://localhost:8080/reset-password" });
     const key = `${RECOVERY_STORAGE_KEY}-code-verifier`;
     localStorage.setItem(key, JSON.stringify((JSON.parse(localStorage.getItem(key)!) as string).replace("/recovery", "")));
-    expect(await exchangeRecoveryCode("code-x")).toBe(false);
+    expect((await exchangeRecoveryCode("code-x")).ok).toBe(false);
   });
   it("an exchanged session with generic otp AMR does not qualify", async () => {
     amrMethod = "otp";
     await recoveryAuth().resetPasswordForEmail("test@example.invalid", { redirectTo: "http://localhost:8080/reset-password" });
-    expect(await exchangeRecoveryCode("code-otp")).toBe(true);
+    expect((await exchangeRecoveryCode("code-otp")).ok).toBe(true);
     const claims = await recoveryAuth().getClaims(); const user = await recoveryAuth().getUser();
     expect(recoveryIdentity(claims.data?.claims as never, user.data.user?.id)).toBeNull();
   });

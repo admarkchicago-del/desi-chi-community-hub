@@ -77,3 +77,27 @@ The "Fix (UX eligibility only)" section above (bd726bc) is REJECTED and REMOVED.
 
 ## Remaining acceptance (unmet)
 Deployed backend PKCE recovery AMR is UNVERIFIED. It needs one fresh user-assisted request from the corrected staging page, with the link opened in the same browser. Recovery reload/cancel/replay/success and MFA-step outcomes against the real provider are pending. Client gating does not protect direct provider endpoints.
+
+## CORRECTION 2026-11-20: callback/startup defects in ede1cf7 (root review)
+Earlier statements in this file that ede1cf7 makes failed/replayed callbacks or cancellation safe are WITHDRAWN. Root reproduced offline, with the exact ede1cf7 ResetPassword/authSafety, a React test renderer and mocked Auth transport (root's local `login-infrastructure/evidence/recovery-review-ede1cf7/reproduction-results.json`; local component observations, not hosted results): six expected behaviours failed and two controls passed.
+- `?error=…` or empty `?code=` was stripped, then the page fell through to the cached recovery session and opened password fields.
+- INITIAL_SESSION/SIGNED_IN during an unresolved exchange validated the older cached session, opened it, and bumped the generation, so the failed exchange result was ignored.
+- Cancel during a deferred exchange did not persist. A late success saved a session that reopened `/reset-password` (reload too).
+- Legitimate deferred callback with no cached session: INITIAL_SESSION closed the page permanently before the exchange succeeded.
+
+### Fix (`src/lib/account/recoveryCallback.ts`, ResetPassword)
+- Callback presence (code, error, error_code, error_description, tokens, type; query or fragment) is detected separately from validity. Only one well-formed code with no error/token params is exchanged. Errors, empty, malformed and duplicate codes close at once with no cached-session fallback.
+- On any callback, the cached recovery session id is denied and every session is blocked until this callback's exchange definitively succeeds. Success binds this page load only to the exchanged session id. Nothing is eligible while the exchange is pending: auth events are ignored then, and the exchange outcome schedules its own validation independent of the event generation.
+- Failure, replay, cancellation and completed password changes persist a deny-only gate (`dh-recovery-gate-v1`: block flag + denied session ids), surviving remount and reload. It can only deny. Deleting it returns to the base rule; malformed values deny. Signed fresh `recovery` AMR bound to sub/session_id remains required.
+- Cancel during a pending exchange marks it cancelled. A late success is denied and locally signed out only if it is still the stored recovery session, so a newer recovery session and the normal client are never revoked. No password write can be dispatched for it.
+- Preserved: operation token, pre-dispatch recheck, truthful in-flight cancel, no retry, late-outcome isolation, MFA step, valid recovery reload.
+
+### Tests (2026-11-20, local only; not hosted provider)
+- `accountAuthLifecycle.test.tsx` 46/46 (mocked recovery client). The new "callback gate" suite covers: explicit/fragment errors, empty/malformed/duplicate code, code+error and type-only, each with a cached valid recovery session plus INITIAL_SESSION/SIGNED_IN, remount and reload; a deferred rejected exchange after INITIAL_SESSION/SIGNED_IN/TOKEN_REFRESHED; a legitimate deferred callback with no cached session (INITIAL_SESSION, SIGNED_IN, success → opens; remount/reload keep it); success over an older cached session binding only to the exchanged id; cancel-before-exchange then late success (disposed once, zero updates, closed on remount/reload); a late cancelled exchange not revoking a newer session; cancel with failed sign-out and a completed change staying closed on reload; a malformed gate denying; generic OTP with a forged open gate + intent marker + URL type still closed.
+- Run against ede1cf7's ResetPassword with the same tests: 14 of the 16 new cases failed. The control and the newer-session case passed.
+- `accountRecoveryCallbackSdk.test.tsx` 5/5: REAL auth-js 2.107.0 + real page/gate, mocked HTTP with a deferrable PKCE token call (the SDK emits the real INITIAL_SESSION/SIGNED_IN): control, explicit error over cached session + reload, deferred 403 exchange over cached session + reload, legitimate deferred success + reload, cancel-before-exchange late success → one local logout, storage cleared, reload closed.
+- `accountRecoveryPkce.test.ts` 6/6, `accountAuthSafety.test.ts` 13/13. Build OK; preflight OK; typecheck clean for the changed files.
+- Not run: the broad suite. The known unrelated `accountHubSql` fixture failure remains; no global-green claim.
+
+### Remaining acceptance (unmet)
+Deployed PKCE recovery AMR, form open, reload, cancel, replay, success and MFA outcomes against the real provider remain unverified pending one fresh user-assisted recovery. Client gating still does not protect direct provider password endpoints.

@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callbackOrigin, recoveryIdentity } from "@/lib/account/authSafety";
-import { exchangeRecoveryCode, recoveryAuth } from "@/lib/account/recoveryClient";
+import { recoveryAuth } from "@/lib/account/recoveryClient";
+import { beginRecoveryCallback, cancelRecoveryAttempt, currentRecoveryAttempt, parseRecoveryCallback, recoveryGateDecision, recoverySessionDenied, retireRecoverySession, type GateDecision } from "@/lib/account/recoveryCallback";
 
 const errorCode = (error: unknown) => (error as { code?: unknown } | null)?.code;
 
@@ -13,9 +14,13 @@ type RecoveryState = { identity: string; factorId: string | null } | null;
 
 // A remount mid-request still reports the late outcome, but only to the same account that started it.
 // It persists across provider remounts until that account starts a new submission.
-let pendingExchange: Promise<boolean> | null = null;
 let lateOutcome: { userId: string; text: string } | null = null;
 const outcomeSubscribers = new Set<() => void>();
+const FAILED_LINK = "This recovery link is invalid, expired or already used, or was opened in a different browser. Request a new one.";
+function gateMessage(reason: Extract<GateDecision, { kind: "closed" }>["reason"]) {
+  return reason === "failed" ? FAILED_LINK : reason === "cancelled" ? "Recovery was cancelled. Open a new recovery link to continue." : "Open a valid, recent password-recovery link to continue.";
+}
+const sessionOf = (identity: string | null) => identity?.split(":")[1] ?? null;
 function publishLateOutcome(identity: string, text: string) {
   lateOutcome = { userId: identity.split(":")[0], text };
   outcomeSubscribers.forEach(fn => fn());
@@ -26,6 +31,8 @@ function publishLateOutcome(identity: string, text: string) {
  * the callback code (verifier held only in this browser), and the signed JWT must carry fresh `recovery` AMR.
  * The normal app session is never read, replaced or transplanted; success ends here and asks for a normal sign-in.
  * An enrolled authenticator must be verified (user-entered code, existing factor only) before the form opens.
+ * A callback in the address always supersedes cached recovery state (recoveryCallback): errors, empty codes,
+ * failed/replayed and cancelled exchanges close without cached-session fallback, across remount and reload.
  * Every submission is an operation token; cancel, unmount or session replacement revokes it, and the
  * token, bound identity and phase are rechecked immediately before the provider write is dispatched.
  * A write that was already dispatched cannot be recalled; its outcome is reported, never denied.
@@ -68,18 +75,33 @@ export default function ResetPassword() {
       if (alive.current && lateOutcome && userId && lateOutcome.userId === userId) setMessage(lateOutcome.text);
     };
     outcomeSubscribers.add(showLate);
+    // Callback presence is decided before anything else, and the address is stripped at once.
+    const cb = parseRecoveryCallback(window.location.search, window.location.hash);
+    if (cb.present) { window.history.replaceState(null, "", window.location.pathname); beginRecoveryCallback(cb); }
+    const stale = (version: number) => !alive.current || version !== generation.current
+      || phaseRef.current === "done" || phaseRef.current === "closed" || phaseRef.current === "submitting" || phaseRef.current === "verifying";
+    const closeFor = (gate: Extract<GateDecision, { kind: "closed" }>) => { bound.current = null; move("closed", gateMessage(gate.reason)); };
     const validate = async (version: number) => {
-      try {
-        const st = await currentState(); const identity = st?.identity ?? null;
-        if (!alive.current || version !== generation.current) return;
-        if (phaseRef.current === "done" || phaseRef.current === "closed" || phaseRef.current === "submitting" || phaseRef.current === "verifying") return;
-        if (!identity) { bound.current = null; move("closed", "Open a valid, recent password-recovery link to continue."); return; }
-        if (bound.current && bound.current !== identity) { bound.current = null; revokeOperation(); move("closed", "A different session replaced this recovery. Open a new recovery link."); return; }
-        bound.current = identity; factorRef.current = st!.factorId;
-        move(st!.factorId ? "mfa" : "ready", st!.factorId ? "Enter the current code from your authenticator app to continue." : undefined); showLate();
-      } catch {
-        if (alive.current && version === generation.current && phaseRef.current !== "done") { bound.current = null; move("closed", "This recovery session could not be verified."); }
-      }
+      if (stale(version)) return;
+      const before = recoveryGateDecision();
+      // Nothing is eligible until this callback's exchange has definitively succeeded.
+      if (before.kind === "pending") return;
+      if (before.kind === "closed") { closeFor(before); return; }
+      let st: RecoveryState = null;
+      try { st = await currentState(); }
+      catch { if (!stale(version)) { bound.current = null; move("closed", "This recovery session could not be verified."); } return; }
+      if (stale(version)) return;
+      const gate = recoveryGateDecision();
+      if (gate.kind === "pending") return;
+      if (gate.kind === "closed") { closeFor(gate); return; }
+      if (gate.requireSessionId !== before.requireSessionId) return; // the exchange outcome schedules its own validation
+      const identity = st?.identity ?? null;
+      const sid = sessionOf(identity);
+      if (identity && gate.requireSessionId && sid !== gate.requireSessionId) { bound.current = null; move("closed", "A different session replaced this recovery. Open a new recovery link."); return; }
+      if (!identity || recoverySessionDenied(sid)) { bound.current = null; move("closed", "Open a valid, recent password-recovery link to continue."); return; }
+      if (bound.current && bound.current !== identity) { bound.current = null; revokeOperation(); move("closed", "A different session replaced this recovery. Open a new recovery link."); return; }
+      bound.current = identity; factorRef.current = st!.factorId;
+      move(st!.factorId ? "mfa" : "ready", st!.factorId ? "Enter the current code from your authenticator app to continue." : undefined); showLate();
     };
     const { data } = recoveryAuth().onAuthStateChange((event) => {
       if (phaseRef.current === "done" || phaseRef.current === "closed" || phaseRef.current === "verifying") return;
@@ -87,24 +109,16 @@ export default function ResetPassword() {
         if (event !== "USER_UPDATED" && event !== "TOKEN_REFRESHED") { changedDuringSubmit.current = true; if (!dispatched.current) revokeOperation(); }
         return;
       }
+      // INITIAL_SESSION/SIGNED_IN (including the exchange's own) cannot decide while the exchange is pending.
+      if (recoveryGateDecision().kind === "pending") return;
       const version = ++generation.current;
       if (event === "SIGNED_OUT") { bound.current = null; move("closed", "The recovery session ended. Open a new recovery link."); return; }
       setTimeout(() => { void validate(version); }, 0);
     });
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
-    if (params.has("code") || params.has("error") || params.has("error_description")) window.history.replaceState(null, "", window.location.pathname);
-    // The code leaves the address immediately; a remount during the exchange reuses the same single exchange.
-    if (code) pendingExchange = exchangeRecoveryCode(code);
-    if (pendingExchange) {
-      const version = generation.current; const exchange = pendingExchange;
-      void exchange.then(ok => {
-        if (ok && pendingExchange === exchange) pendingExchange = null;
-        if (!alive.current || version !== generation.current) return;
-        if (!ok) { bound.current = null; move("closed", "This recovery link is invalid, expired or already used, or was opened in a different browser. Request a new one."); return; }
-        void validate(++generation.current);
-      });
-    } else void validate(generation.current);
+    const attempt = currentRecoveryAttempt();
+    // Remounts share the single exchange; its outcome is handled regardless of intervening auth events.
+    if (attempt?.status === "pending") void attempt.settled.then(() => { if (alive.current) void validate(++generation.current); });
+    else void validate(generation.current);
     return () => { alive.current = false; generation.current++; revokeOperation(); bound.current = null; outcomeSubscribers.delete(showLate); data.subscription.unsubscribe(); };
   }, []);
 
@@ -112,8 +126,10 @@ export default function ResetPassword() {
     // Cancels this form. A password change already sent to the provider cannot be recalled,
     // and provider link revocation is not implied.
     const inFlight = phaseRef.current === "submitting" && dispatched.current;
-    const hadRecovery = bound.current !== null;
-    generation.current++; revokeOperation(); bound.current = null; pendingExchange = null;
+    const hadRecovery = bound.current;
+    generation.current++; revokeOperation(); bound.current = null;
+    // Persists: a pending exchange that completes later is denied and disposed, and later visits stay closed.
+    cancelRecoveryAttempt(sessionOf(hadRecovery));
     move("closed", inFlight ? "Cancelled. A password change was already sent and cannot be recalled; its result will be shown here." : "Recovery form cancelled.");
     window.history.replaceState(null, "", window.location.pathname);
     if (hadRecovery && !inFlight) {
@@ -159,7 +175,7 @@ export default function ResetPassword() {
     if (operation.current !== op) { move("closed", `Cancelled after sending: ${text}`); return; }
     revokeOperation();
     if (!error && !unknown) {
-      bound.current = null;
+      bound.current = null; retireRecoverySession(sessionOf(target));
       let ended = true;
       try { const r = await recoveryAuth().signOut({ scope: "local" }); if (r.error) ended = false; } catch { ended = false; }
       move("done", ended ? "Password updated. Sign in with your new password." : "Password updated. The recovery session could not be ended here; sign in with your new password.");

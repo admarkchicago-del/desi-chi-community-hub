@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { sessionIdFromAccessToken } from "./authSafety";
 
 /**
  * Dedicated recovery-only auth client (PKCE). It requests the reset email and exchanges the callback
@@ -31,14 +32,28 @@ export function recoveryAuth() {
 /** Test-only: drop the cached instance. */
 export function resetRecoveryClientForTests() { client = null; }
 
-const exchanges = new Map<string, Promise<boolean>>();
-/** Exchange a callback code at most once per page load (remounts share the result; no retry). */
-export function exchangeRecoveryCode(code: string): Promise<boolean> {
+export type RecoveryExchange = { ok: boolean; sessionId: string | null };
+const exchanges = new Map<string, Promise<RecoveryExchange>>();
+/** Exchange a callback code at most once per page load (no retry). sessionId is local matching only, never authorization. */
+export function exchangeRecoveryCode(code: string): Promise<RecoveryExchange> {
   let p = exchanges.get(code);
   if (!p) {
-    p = recoveryAuth().exchangeCodeForSession(code).then(r => !r.error && !!r.data.session && (r.data as { redirectType?: string | null }).redirectType === "recovery", () => false);
+    p = recoveryAuth().exchangeCodeForSession(code).then(r => {
+      const sessionId = r.error ? null : sessionIdFromAccessToken(r.data.session?.access_token);
+      const ok = !r.error && !!r.data.session && !!sessionId && (r.data as { redirectType?: string | null }).redirectType === "recovery";
+      return { ok, sessionId };
+    }, () => ({ ok: false, sessionId: null }));
     exchanges.set(code, p);
   }
   return p;
 }
 export function resetRecoveryExchangesForTests() { exchanges.clear(); }
+
+/** Session id of the dedicated client's stored session, read locally for DENIAL decisions only. */
+export function storedRecoverySessionId(): string | null {
+  try {
+    const raw = window.localStorage.getItem(RECOVERY_STORAGE_KEY);
+    if (!raw) return null;
+    return sessionIdFromAccessToken((JSON.parse(raw) as { access_token?: unknown })?.access_token);
+  } catch { return null; }
+}

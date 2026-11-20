@@ -2,7 +2,7 @@
 // @vitest-environment-options {"url":"http://localhost:8080/reset-password"}
 // MOCKED PROVIDER: these tests drive the real AuthProvider/ResetPassword against a synthetic auth client.
 // They do not exercise hosted Auth, provider MFA or real recovery links.
-import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, cleanup as cleanupAll, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +23,9 @@ const m = vi.hoisted(() => ({
   factors: [] as any[],
   verify: null as null | (() => Promise<{ error: unknown }>),
   verifyCalls: 0,
+  signOutCalls: 0,
+  exchange: null as null | ((code: string) => Promise<{ ok: boolean; sessionId: string | null }>),
+  exchangeCalls: 0,
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   auth: {
@@ -38,12 +41,14 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
 } }));
 // The page uses only the dedicated recovery client; a separate shared-client spy proves it is never touched.
 vi.mock("@/lib/account/recoveryClient", () => ({
-  exchangeRecoveryCode: async () => false,
+  RECOVERY_STORAGE_KEY: "dh-recovery-pkce-v1",
+  exchangeRecoveryCode: (code: string) => { m.exchangeCalls++; return m.exchange ? m.exchange(code) : Promise.resolve({ ok: false, sessionId: null }); },
+  storedRecoverySessionId: () => { try { return m.session ? JSON.parse(atob(m.session.access_token.split(".")[1])).session_id : null; } catch { return null; } },
   recoveryAuth: () => ({
     getUser: async () => (!m.session ? { data: { user: null }, error: new Error("x") } : { data: { user: { ...m.session.user, factors: m.factors } }, error: null }),
     getClaims: async () => { if (m.claimsGate) await m.claimsGate; return m.claims ? { data: { claims: m.claims }, error: null } : { data: null, error: new Error("none") }; },
     onAuthStateChange: (cb: any) => { m.listeners.add(cb); return { data: { subscription: { unsubscribe: () => m.listeners.delete(cb) } } }; },
-    signOut: async () => { if (m.signOutGate) await m.signOutGate; return { error: m.signOutError }; },
+    signOut: async () => { m.signOutCalls++; if (m.signOutGate) await m.signOutGate; return { error: m.signOutError }; },
     updateUser: async () => { m.updateCalls++; return m.updateUser ? m.updateUser() : { error: null }; },
     mfa: { challengeAndVerify: async () => { m.verifyCalls++; return m.verify ? m.verify() : { error: null }; } },
   }),
@@ -52,6 +57,7 @@ vi.mock("@/lib/account/security", () => ({ securityRpc: async (name: string) => 
 
 import { AuthProvider, useAuth, CLOSED_SESSION_KEY } from "@/hooks/useAuth";
 import ResetPassword from "@/pages/ResetPassword";
+import { RECOVERY_GATE_KEY, resetRecoveryCallbackForTests } from "@/lib/account/recoveryCallback";
 
 const jwt = (sid: string) => `h.${btoa(JSON.stringify({ session_id: sid })).replace(/=+$/, "")}.s`;
 const sid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -71,6 +77,7 @@ function mount(child: ReactNode = <Probe />) {
 beforeEach(() => {
   m.listeners.clear(); m.session = null; m.claims = null; m.getUserFails = false; m.summaryFails = false;
   m.signOutError = null; m.updateUser = null; m.getUserCalls = []; m.claimsGate = null; m.signOutGate = null; m.updateCalls = 0; m.factors = []; m.verify = null; m.verifyCalls = 0; sessionStorage.clear(); localStorage.clear();
+  m.signOutCalls = 0; m.exchange = null; m.exchangeCalls = 0; resetRecoveryCallbackForTests(); window.history.replaceState(null, "", "/reset-password");
 });
 
 describe("AuthProvider lifecycle (mocked provider)", () => {
@@ -211,6 +218,7 @@ describe("ResetPassword lifecycle (mocked provider)", () => {
     recovery(1, now(), "otp");
     sessionStorage.setItem("dh.recovery-intent.v1", JSON.stringify({ userId: "u1", sessionId: sid(1), observedAt: now() }));
     localStorage.setItem("recovery", "true");
+    localStorage.setItem(RECOVERY_GATE_KEY, JSON.stringify({ v: 1, blockAll: false, deny: [] }));
     window.history.replaceState(null, "", "/reset-password?type=recovery#type=recovery");
     mount(<ResetPassword />); await flush();
     expect(screen.queryByLabelText("New password")).toBeNull();
@@ -268,5 +276,105 @@ describe("ResetPassword lifecycle (mocked provider)", () => {
     recovery(1); render(<MemoryRouter><ResetPassword /></MemoryRouter>); await flush(); fill();
     await act(async () => { fireEvent.submit(screen.getByLabelText("New password").closest("form")!); }); await flush();
     expect(screen.getByText(/Sign in with your new password/)).toBeTruthy(); expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+  });
+});
+
+describe("ResetPassword callback gate (mocked provider; pre-existing cached recovery session where noted)", () => {
+  const recovery = (n: number, ts = now()) => { m.session = sess("u1", n); m.claims = { sub: "u1", session_id: sid(n), amr: [{ method: "recovery", timestamp: ts }] }; };
+  const deferredExchange = () => {
+    let resolve!: (v: { ok: boolean; sessionId: string | null }) => void;
+    const promise = new Promise<{ ok: boolean; sessionId: string | null }>(r => { resolve = r; });
+    m.exchange = () => promise; return { resolve };
+  };
+  const inputs = () => document.querySelectorAll('input[type="password"]').length;
+  const page = () => render(<MemoryRouter><ResetPassword /></MemoryRouter>);
+  const reload = async () => { resetRecoveryCallbackForTests(); const r = page(); await flush(); return r; };
+
+  it("control: a cached valid recovery session opens on reload without any callback", async () => {
+    recovery(1); page(); await flush(); expect(inputs()).toBe(2);
+  });
+  it.each([
+    ["explicit provider error", "?error=access_denied&error_code=otp_expired&error_description=expired"],
+    ["fragment error", "#error=access_denied&error_description=expired"],
+    ["empty code", "?code="],
+    ["malformed code", "?code=a%20b"],
+    ["duplicated code", "?code=a&code=b"],
+    ["code with error", "?code=abc&error=server_error"],
+    ["type only", "?type=recovery"],
+  ])("%s never falls back to the cached recovery session, across remount and reload", async (_l, suffix) => {
+    recovery(1); window.history.replaceState(null, "", `/reset-password${suffix}`);
+    const r = page(); await flush();
+    expect(inputs()).toBe(0); expect(m.exchangeCalls).toBe(0);
+    expect(window.location.search + window.location.hash).toBe("");
+    emit("INITIAL_SESSION", m.session); emit("SIGNED_IN", m.session); await flush();
+    expect(inputs()).toBe(0);
+    r.unmount(); const r2 = page(); await flush(); expect(inputs()).toBe(0);
+    r2.unmount(); await reload(); expect(inputs()).toBe(0);
+  });
+  it("deferred rejected exchange: INITIAL_SESSION/SIGNED_IN with a cached session before the failure never open it", async () => {
+    recovery(1); const ex = deferredExchange(); window.history.replaceState(null, "", "/reset-password?code=used-code");
+    const r = page(); await flush();
+    emit("INITIAL_SESSION", m.session); await flush(); emit("SIGNED_IN", m.session); emit("TOKEN_REFRESHED", m.session); await flush();
+    expect(inputs()).toBe(0); expect(screen.getByText(/Checking your recovery link/)).toBeTruthy();
+    await act(async () => { ex.resolve({ ok: false, sessionId: null }); }); await flush();
+    expect(inputs()).toBe(0); expect(screen.getByText(/invalid, expired or already used/)).toBeTruthy();
+    emit("SIGNED_IN", m.session); await flush(); expect(inputs()).toBe(0);
+    r.unmount(); const r2 = page(); await flush(); expect(inputs()).toBe(0);
+    r2.unmount(); await reload(); expect(inputs()).toBe(0);
+  });
+  it("valid deferred callback with NO cached session: INITIAL_SESSION then success opens the form; remount and reload keep it", async () => {
+    const ex = deferredExchange(); window.history.replaceState(null, "", "/reset-password?code=fresh-code");
+    const r = page(); await flush();
+    emit("INITIAL_SESSION", null); await flush();
+    expect(inputs()).toBe(0); expect(screen.queryByText(/Open a valid/)).toBeNull();
+    recovery(2); emit("SIGNED_IN", m.session); await flush(); expect(inputs()).toBe(0);
+    await act(async () => { ex.resolve({ ok: true, sessionId: sid(2) }); }); await flush();
+    expect(inputs()).toBe(2);
+    r.unmount(); const r2 = page(); await flush(); expect(inputs()).toBe(2);
+    r2.unmount(); await reload(); expect(inputs()).toBe(2);
+  });
+  it("valid deferred callback over an older cached recovery session binds only to the exchanged session", async () => {
+    recovery(1); const ex = deferredExchange(); window.history.replaceState(null, "", "/reset-password?code=fresh-code");
+    const r = page(); await flush(); emit("INITIAL_SESSION", m.session); await flush(); expect(inputs()).toBe(0);
+    // Exchange reports S2 but the stored session is still S1: never opens for S1.
+    await act(async () => { ex.resolve({ ok: true, sessionId: sid(2) }); }); await flush();
+    expect(inputs()).toBe(0); expect(screen.getByText(/different session replaced/)).toBeTruthy();
+    r.unmount(); recovery(2); page(); await flush(); expect(inputs()).toBe(2);
+    // The superseded cached session stays denied after reload even if it were restored.
+    cleanupAll(); recovery(1); await reload(); expect(inputs()).toBe(0);
+  });
+  it("cancel before the exchange completes: late success is denied and disposed, never dispatches, and stays closed on reopen/reload", async () => {
+    const ex = deferredExchange(); window.history.replaceState(null, "", "/reset-password?code=fresh-code");
+    const r = page(); await flush();
+    await act(async () => { fireEvent.click(screen.getByText("Cancel and return to sign in")); }); await flush();
+    expect(m.signOutCalls).toBe(0);
+    recovery(3); emit("SIGNED_IN", m.session);
+    await act(async () => { ex.resolve({ ok: true, sessionId: sid(3) }); }); await flush();
+    expect(m.signOutCalls).toBe(1); expect(m.updateCalls).toBe(0);
+    r.unmount(); const r2 = page(); await flush(); expect(inputs()).toBe(0);
+    r2.unmount(); await reload(); expect(inputs()).toBe(0); expect(m.updateCalls).toBe(0);
+  });
+  it("a late cancelled exchange never revokes a newer stored session", async () => {
+    const ex = deferredExchange(); window.history.replaceState(null, "", "/reset-password?code=fresh-code");
+    page(); await flush();
+    await act(async () => { fireEvent.click(screen.getByText("Cancel and return to sign in")); }); await flush();
+    recovery(4); // a different, newer session is stored by the time the late exchange resolves
+    await act(async () => { ex.resolve({ ok: true, sessionId: sid(3) }); }); await flush();
+    expect(m.signOutCalls).toBe(0);
+  });
+  it("cancel of an open form keeps it closed on reload even if the local sign-out fails", async () => {
+    recovery(1); m.signOutError = new Error("offline"); const r = page(); await flush(); expect(inputs()).toBe(2);
+    await act(async () => { fireEvent.click(screen.getByText("Cancel and return to sign in")); }); await flush();
+    r.unmount(); await reload(); expect(inputs()).toBe(0);
+  });
+  it("a completed password change retires the session for the form on reload", async () => {
+    recovery(1); m.signOutError = new Error("offline"); const r = page(); await flush();
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "longpassword" } }); fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "longpassword" } });
+    await act(async () => { fireEvent.submit(screen.getByLabelText("New password").closest("form")!); }); await flush();
+    expect(m.updateCalls).toBe(1);
+    r.unmount(); await reload(); expect(inputs()).toBe(0); expect(m.updateCalls).toBe(1);
+  });
+  it("a malformed persisted gate value only denies", async () => {
+    recovery(1); localStorage.setItem(RECOVERY_GATE_KEY, "{not json"); page(); await flush(); expect(inputs()).toBe(0);
   });
 });
