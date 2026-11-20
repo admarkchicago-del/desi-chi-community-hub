@@ -25,20 +25,20 @@ Normal AAL1 tab sign-out happened at recovery MFA verification, BEFORE Cancel �
 | 7 | Server-enforced 10-min step-up, boolean fail-closed, exact action/target/session, replay/stale/future/low assurance, permission removal | MET (synthetic) | SQL hosted rollback 41/41, 15/15, 45/45; local 256 |
 | 8 | Session review / sign-out-others | MET (UA, DB count corroboration; no universal JWT-revocation claim) | UA |
 | 9 | Preferences, privacy request entry point, table ACLs | MET | UA + SQL ACL 45/45 |
-| 10 | Real-session approval replay / forged direct RPC after freshness expiry | OPEN GAP: SQL synthetic only; genuine-JWT forgery not captured | Limitation (no supported session bridge to the user's browser) — documented, not claimed |
+| 10 | Real-session approval replay / forged direct RPC after freshness expiry | PARTIAL: fresh/stale fixed genuine-session probe both PASS (UA); positive staff binding/replay remains synthetic | User reports both probe runs PASS; no automated JWT/HTTP capture; no staff granted |
 | 11 | Email/password change, identity linking, factor removal, backup codes, account deletion | INTENTIONALLY DISABLED with explicit reasons; direct provider endpoints not secured by app/SQL | Documented limitation |
 | 12 | Passkeys | INTENTIONALLY DISABLED (spec allows) | — |
 | 13 | Signup + email confirmation delivery | OPEN GAP: auto-confirm already on in staging; no email delivery/settings change authorized | PROV settings read |
-| 14 | Suspended account | OPEN GAP: implemented; not tested against a real banned user (would require Auth write) | SQL/MOCK only — limitation |
+| 14 | Suspended account | PREPARED / OPEN: fixed-self temporary function deployed, no suspension triggered | MOCK 19/19 new tests + existing probe 5/5; unauthenticated live guard checks only |
 | 15 | 32 sensitive-operation mappings unavailable | INTENTIONALLY UNAVAILABLE with reasons (fail closed); enabling is later-phase | Ledger |
-| 16 | `accountHubSql.test.ts` | OPEN: pre-existing fixture defect; canonical fixture disposition unresolved | see below |
+| 16 | `accountHubSql.test.ts` | CLOSED for baseline compatibility only, not staging migration replay | Source-journal provenance; local SQL 18/18 at 58a9247 |
 
 ### accountHubSql disposition
-Fails in setup (`public.event_orders` missing). Cause: the remix repository never contained the SQL defining `account_hub_module_summary_v1`; the test replays the staging journal (0000–0026), whose 0000 expects ticketing tables absent from the local fixtures. Repairing requires a canonical source definition not present here; inventing one would be a fake fixture. Disposition: OPEN, not waived; recorded as a known red test; required action at source-promotion review: restore the canonical hub-summary fixture from the source journal (read-only) and rerun. No global-green claim.
+The previous missing `public.event_orders` setup failure was repaired at 58a9247 using the verbatim read-only source journal. Baseline compatibility 18/18 passed; staging migrations 0000–0026 replay on that baseline is NOT proved by this fixture. Provenance and related-suite 274/274 follow-up remain preserved; no unrelated global-green claim.
 
 ## Status (corrected after root review)
 Recovery user-assisted acceptance: COMPLETE (items 4, plus UA passes in 3, 6, 8, 9). Focused 256/256 preserved.
-Prompt 3 staging acceptance overall: **PARTIAL / CONDITIONAL — NOT complete.** Open: item 10 (genuine-JWT forged/replayed call after freshness expiry), item 13 (signup/confirmation delivery), item 14 (real suspended account), item 16 (canonical accountHubSql fixture), and item 5 direct-provider endpoint certification. Inability to obtain evidence noninteractively is not a waiver; no user waiver has been supplied. Intentional disables (11, 12, 15) are not gaps but remain unavailable. Promotion and Prompt 4 unauthorized.
+Prompt 3 staging acceptance overall: **PARTIAL / CONDITIONAL — NOT complete.** Open: item 10 positive staff approve/consume action/target/session binding and replay with genuine provider evidence, item 13 signup/confirmation delivery, item 14 real suspension/expiry acceptance, and item 5 direct-provider endpoint limitation. Item 16 baseline fixture repaired, not staging replay proof. Inability to obtain evidence is not a waiver; none supplied. Intentional disables (11, 12, 15) remain unavailable. Promotion and Prompt 4 unauthorized.
 
 ## Preservation
 No Auth writes, emails, settings, cleanup, retained-credential reads, publishing or source/live changes this turn. Disposable account and its rows preserved.
@@ -49,9 +49,9 @@ Root cause: the remix replaced the source drizzle journal (35 migrations, 0000_j
 ### Item 5 — OPEN (provider)
 App gating tested (MOCK/UA). Direct provider user/factor/logout/verify endpoints enforce only provider rules (no app 10-minute window). Certification needs genuine-JWT HTTP calls; not performed.
 ### Item 10 — OPEN
-Synthetic SQL denials pass. No genuine provider JWT is available here. Smallest step (needs your approval): one managed session mint for the disposable user only, then read-only REST calls to a protected RPC expecting denial — labelled provider-JWT denial only, never positive step-up.
+Fresh and stale runs of `/staging/assurance-probe` both PASS per the user's genuine-session assisted report. Fixed calls: summary, require, approve('jobs_renew',{}), consume('jobs_renew',{}), approve(unmapped,{}). No privacy mutation or invented action. This covers fixed denials/server freshness agreement, not successful staff approval/consume binding/replay; that remains synthetic. No mint/impersonation proposed or performed.
 ### Item 13 — OPEN (settings)
 Public settings read: signup enabled, mailer_autoconfirm=true. Proposed reversible plan (NOT performed): autoconfirm off; user signs up one new disposable address and confirms by inbox; verify unconfirmed sign-in denied, confirmed allowed; restore autoconfirm=true; delete only that new user.
 ### Item 14 — OPEN (Auth write)
-account_security_actor_active_v1 denies when auth.users.banned_until > now() (catalog read). Proposed plan (NOT performed): ban disposable 4d9375f8 for 15 minutes; user confirms protected write denied; unban; confirm counts.
+Temporary `staging-disposable-ban` deployed, UI at `/staging/assurance-probe` prepared only: same exact disposable caller, provider verified, fixed 5m, empty body, active-ban refusal. No unban route. User click alone authorizes execution; agent did NOT trigger. Current catalog confirms actor-active consults banned_until through session-valid/fresh; require returns 42501 for stale freshness too, so that result alone is not attribution proof. Manual in-ban sign-in rejection and post-expiry success pending. Exact-origin handler denies foreign origins; managed hosting rewrites some wire-CORS denial headers (documented limitation). See m3-suspension-harness evidence.
 Prompt 3 remains PARTIAL/CONDITIONAL.

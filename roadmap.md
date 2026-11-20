@@ -1,4 +1,6 @@
 # Prompt 3 bounded continuation — November 15, 2026
+- [x] Prepare/deploy temporary exact-disposable five-minute suspension harness; 24/24 mock tests, build/preflight and evidence. Hosting denial wire-CORS limitation disclosed; no Auth writes.
+- [ ] Actual item14 suspension/expiry acceptance waits for user click and assisted results; item10 positive staff binding/replay, item13 confirmation and item5 provider limitation remain open. Prompt 3 stays conditional.
 - [x] Atomic partial Events batch import and exact private child contract.
 - [x] Narrow native claim/transfer role insert contract and concurrency graph.
 - [x] Native owner renewal parity and remaining reviewed lifecycle corrections.
