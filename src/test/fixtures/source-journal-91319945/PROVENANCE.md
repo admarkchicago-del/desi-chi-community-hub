@@ -1,0 +1,2 @@
+# Source journal fixture (read-only copy)
+Copied verbatim, unmodified, from read-only snapshot of source project b6ea0a2c-8b1b-4b90-adde-9e9dc0b7fd68 at commit 91319945a2ea766d596fe8303e7b2c8a213d08db (`drizzle/migrations/*.sql` + `meta/_journal.json`), 2026-11-20. Local PGlite test input only; never applied to any hosted backend. Integrity: SHA256SUMS. The staging repository's own drizzle journal (0000–0026) replaced this chain at remix time, which is why accountHubSql failed (`event_orders`).

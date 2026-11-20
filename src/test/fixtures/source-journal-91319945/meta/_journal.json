@@ -1,0 +1,251 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793912133502,
+      "tag": "0000_jobs_structured_public_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793912624603,
+      "tag": "0001_jobs_geo_employer_eligibility_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793913715906,
+      "tag": "0002_public_discovery_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793913881528,
+      "tag": "0003_discovery_measurement_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793914025820,
+      "tag": "0004_discovery_deals_projection_correction",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793914245121,
+      "tag": "0005_discovery_preserve_local_predicates",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793919341957,
+      "tag": "0006_private_unified_saves_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793923316949,
+      "tag": "0007_account_hub_summary_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793924353183,
+      "tag": "0008_account_hub_module_summary_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793925566535,
+      "tag": "0009_discovery_measurement_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793925586848,
+      "tag": "0010_analytics_set_ingest_audit_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793925692720,
+      "tag": "0011_discovery_measurement_revoke_client_table_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793925821305,
+      "tag": "0012_discovery_measurement_v1_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793926600002,
+      "tag": "0013_discovery_measurement_h5_1_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793929316459,
+      "tag": "0014_shared_media_contract_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793929337152,
+      "tag": "0015_media_rpc_guard_boundary_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793929632422,
+      "tag": "0016_media_owner_profile_and_cleanup_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793929777557,
+      "tag": "0017_approved_media_lookup_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793930435131,
+      "tag": "0018_media_contract_hardening_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793930522708,
+      "tag": "0019_media_jobs_public_lookup_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793930797333,
+      "tag": "0020_media_private_read_policy_fix_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793931463723,
+      "tag": "0021_deals_versioned_cover_submission_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793931895531,
+      "tag": "0022_media_approved_variant_lookup_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794092717621,
+      "tag": "0023_discovery_ingestion_gateway_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794092994553,
+      "tag": "0024_discovery_ingestion_schema_null_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794094954512,
+      "tag": "0025_discovery_preview_canary_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794099712253,
+      "tag": "0026_discovery_one_time_runner_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1794100743415,
+      "tag": "0027_discovery_one_time_runner_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794592228233,
+      "tag": "0028_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794597822232,
+      "tag": "0029_discovery_operational_monitoring_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794611277971,
+      "tag": "0030_media_private_select_restore_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794613229232,
+      "tag": "0031_directory_rejected_image_assignment_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794613793516,
+      "tag": "0032_directory_replacement_null_contract_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794624498402,
+      "tag": "0033_reel_poster_contracts_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794625524843,
+      "tag": "0034_reel_poster_submission_guard",
+      "breakpoints": true
+    }
+  ]
+}

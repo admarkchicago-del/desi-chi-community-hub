@@ -20,8 +20,8 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync("src/test/fixtures/h5Canonical.sql", "utf8"));
   await db.exec(readFileSync("src/test/fixtures/mediaCanonical.sql", "utf8"));
-  const journal = JSON.parse(readFileSync("drizzle/migrations/meta/_journal.json", "utf8"));
-  for (const e of journal.entries) await db.exec(readFileSync(`drizzle/migrations/${e.tag}.sql`, "utf8"));
+  const journal = JSON.parse(readFileSync("src/test/fixtures/source-journal-91319945/meta/_journal.json", "utf8"));
+  for (const e of journal.entries) await db.exec(readFileSync(`src/test/fixtures/source-journal-91319945/${e.tag}.sql`, "utf8"));
   await db.exec(`
     insert into user_roles(user_id,role) values('${staff}','admin');
     insert into businesses(id,owner_id,name,slug,status) values('${biz}','${a}','A biz','a-biz','published'),('30000000-0000-0000-0000-000000000002','${b}','B biz','b-biz','draft');

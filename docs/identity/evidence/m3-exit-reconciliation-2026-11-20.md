@@ -42,3 +42,16 @@ Prompt 3 staging acceptance overall: **PARTIAL / CONDITIONAL — NOT complete.**
 
 ## Preservation
 No Auth writes, emails, settings, cleanup, retained-credential reads, publishing or source/live changes this turn. Disposable account and its rows preserved.
+
+## Follow-up 2026-11-20 — fixture repair and gap investigation
+### Item 16 — CLOSED (SQL, local)
+Root cause: the remix replaced the source drizzle journal (35 migrations, 0000_jobs_structured_public_search … 0034_reel_poster_submission_guard) with the staging journal; accountHubSql replayed staging 0000 (expects event_orders) instead of the canonical chain defining account_hub_module_summary_v1 (source 0008) and media RPCs (0014–0034). Fix: verbatim read-only copy at src/test/fixtures/source-journal-91319945/ (PROVENANCE.md, SHA256SUMS; source commit 91319945, project b6ea0a2c, no writes). No stubs; authorization logic unchanged. Staging catalog definition of account_hub_module_summary_v1 matches source 0008. Result 18/18. About 20 other discovery/media/saves suites read drizzle/migrations and share this root cause; not repaired in this scope.
+### Item 5 — OPEN (provider)
+App gating tested (MOCK/UA). Direct provider user/factor/logout/verify endpoints enforce only provider rules (no app 10-minute window). Certification needs genuine-JWT HTTP calls; not performed.
+### Item 10 — OPEN
+Synthetic SQL denials pass. No genuine provider JWT is available here. Smallest step (needs your approval): one managed session mint for the disposable user only, then read-only REST calls to a protected RPC expecting denial — labelled provider-JWT denial only, never positive step-up.
+### Item 13 — OPEN (settings)
+Public settings read: signup enabled, mailer_autoconfirm=true. Proposed reversible plan (NOT performed): autoconfirm off; user signs up one new disposable address and confirms by inbox; verify unconfirmed sign-in denied, confirmed allowed; restore autoconfirm=true; delete only that new user.
+### Item 14 — OPEN (Auth write)
+account_security_actor_active_v1 denies when auth.users.banned_until > now() (catalog read). Proposed plan (NOT performed): ban disposable 4d9375f8 for 15 minutes; user confirms protected write denied; unban; confirm counts.
+Prompt 3 remains PARTIAL/CONDITIONAL.
