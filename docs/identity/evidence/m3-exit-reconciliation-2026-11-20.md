@@ -16,28 +16,29 @@ Normal AAL1 tab sign-out happened at recovery MFA verification, BEFORE Cancel �
 ## Finite Prompt 3 exit checklist
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
-| 1 | Single AuthProvider/client, profile trigger, profiles.id vs user_id preserved | MET | SQL, PROV (m3-account-security) |
+| 1 | One shared normal AuthProvider/client plus an intentional dedicated recovery-only PKCE client (separate storage); profile trigger, profiles.id vs user_id preserved | MET (not literally one client) | SQL, PROV (m3-account-security) |
 | 2 | Safe return URLs, exact callback origins, OAuth cancel/error, neutral resend/recovery | MET (MOCK); Google provider calls disabled in staging | MOCK; intentional staging disable |
 | 3 | Password sign-in, refresh, logout | MET | UA + PROV (disposable session/AAL metadata) |
 | 4 | Recovery: request, link, MFA challenge, wrong code, update, new-password sign-in, used-link replay denied, reload, cancel, fresh-link after fix | MET | UA + MOCK (PKCE/verifier/callback suites) |
-| 5 | Recovery cannot be a weaker bypass (signed fresh `recovery` AMR only; generic OTP/forged markers denied) | MET | MOCK real-SDK; UA wrong-code |
+| 5 | Recovery cannot be a weaker bypass (signed fresh `recovery` AMR only; generic OTP/forged markers denied) | PARTIAL: app recovery gating tested; direct provider endpoints NOT certified | MOCK real-SDK; UA wrong-code |
 | 6 | TOTP enrollment / AAL2 persistence / freshness expiry UI | MET | UA + PROV |
 | 7 | Server-enforced 10-min step-up, boolean fail-closed, exact action/target/session, replay/stale/future/low assurance, permission removal | MET (synthetic) | SQL hosted rollback 41/41, 15/15, 45/45; local 256 |
 | 8 | Session review / sign-out-others | MET (UA, DB count corroboration; no universal JWT-revocation claim) | UA |
 | 9 | Preferences, privacy request entry point, table ACLs | MET | UA + SQL ACL 45/45 |
-| 10 | Real-session approval replay / forged direct RPC after freshness expiry | MET only as SQL synthetic; genuine-JWT forgery not captured | PROVIDER LIMITATION (no supported session bridge to the user's browser) — documented, not claimed |
+| 10 | Real-session approval replay / forged direct RPC after freshness expiry | OPEN GAP: SQL synthetic only; genuine-JWT forgery not captured | Limitation (no supported session bridge to the user's browser) — documented, not claimed |
 | 11 | Email/password change, identity linking, factor removal, backup codes, account deletion | INTENTIONALLY DISABLED with explicit reasons; direct provider endpoints not secured by app/SQL | Documented limitation |
 | 12 | Passkeys | INTENTIONALLY DISABLED (spec allows) | — |
-| 13 | Signup + email confirmation delivery | PROVIDER LIMITATION: auto-confirm already on in staging; no email delivery/settings change authorized | PROV settings read |
-| 14 | Suspended account | Implemented; not tested against a real banned user (would require Auth write) | SQL/MOCK only — limitation |
+| 13 | Signup + email confirmation delivery | OPEN GAP: auto-confirm already on in staging; no email delivery/settings change authorized | PROV settings read |
+| 14 | Suspended account | OPEN GAP: implemented; not tested against a real banned user (would require Auth write) | SQL/MOCK only — limitation |
 | 15 | 32 sensitive-operation mappings unavailable | INTENTIONALLY UNAVAILABLE with reasons (fail closed); enabling is later-phase | Ledger |
-| 16 | `accountHubSql.test.ts` | PRE-EXISTING FIXTURE DEFECT, not Prompt 3 | see below |
+| 16 | `accountHubSql.test.ts` | OPEN: pre-existing fixture defect; canonical fixture disposition unresolved | see below |
 
 ### accountHubSql disposition
-Fails in setup (`public.event_orders` missing). Cause: the remix repository never contained the SQL defining `account_hub_module_summary_v1`; the test replays the staging journal (0000–0026), whose 0000 expects ticketing tables absent from the local fixtures. Repairing requires a canonical source definition not present here; inventing one would be a fake fixture. Disposition: excluded from Prompt 3 gating, recorded as a known red test; required action at source-promotion review: restore the canonical hub-summary fixture from the source journal (read-only) and rerun. No global-green claim.
+Fails in setup (`public.event_orders` missing). Cause: the remix repository never contained the SQL defining `account_hub_module_summary_v1`; the test replays the staging journal (0000–0026), whose 0000 expects ticketing tables absent from the local fixtures. Repairing requires a canonical source definition not present here; inventing one would be a fake fixture. Disposition: OPEN, not waived; recorded as a known red test; required action at source-promotion review: restore the canonical hub-summary fixture from the source journal (read-only) and rerun. No global-green claim.
 
-## Mandatory remaining
-None that can be closed by noninteractive staging work. Items 10, 13, 14 are provider/authorization limitations; 11, 12, 15 intentional; 16 out-of-phase. Prompt 3 is therefore **staging-acceptance complete with documented limitations**, not production-certified; promotion and Prompt 4 remain unauthorized. Optional only: genuine-JWT forged-call evidence (item 10) would need a supported session bridge to the user's browser, which is unavailable; it remains a documented limitation, not a user request.
+## Status (corrected after root review)
+Recovery user-assisted acceptance: COMPLETE (items 4, plus UA passes in 3, 6, 8, 9). Focused 256/256 preserved.
+Prompt 3 staging acceptance overall: **PARTIAL / CONDITIONAL — NOT complete.** Open: item 10 (genuine-JWT forged/replayed call after freshness expiry), item 13 (signup/confirmation delivery), item 14 (real suspended account), item 16 (canonical accountHubSql fixture), and item 5 direct-provider endpoint certification. Inability to obtain evidence noninteractively is not a waiver; no user waiver has been supplied. Intentional disables (11, 12, 15) are not gaps but remain unavailable. Promotion and Prompt 4 unauthorized.
 
 ## Preservation
 No Auth writes, emails, settings, cleanup, retained-credential reads, publishing or source/live changes this turn. Disposable account and its rows preserved.
