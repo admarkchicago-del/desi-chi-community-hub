@@ -15,6 +15,9 @@ Baseline timestamp: 2026-11-14 UTC. Current target: isolated staging project cd5
 ## Prompt 1 (historical record, unchanged in substance)
 Prompt 1 changed only Markdown under docs/identity on the source baseline. Its statements "no runtime changes", "isolation unavailable" and "no later prompt authorized" describe that moment only.
 
+## Prompt 3 reconciliation — 2026-11-20
+See `evidence/m3-exit-reconciliation-2026-11-20.md`: finite 16-item checklist. b856780 fresh-link recovery (MFA prompt, wrong code rejected, correct code, cancel, reload closed) PASS as user-assisted evidence. Focused 256/256. No mandatory item closable noninteractively remains; limitations (genuine-JWT forged-call capture, signup delivery, suspended real user), intentional disables (32 mappings, passkeys, credential changes) and pre-existing accountHubSql fixture defect are recorded. Not production-certified; promotion/Prompt 4 unauthorized.
+
 ## Current authorization: Prompt 3 — 2026-11-15
 See evidence/m3-account-security-2026-11-15.md for exact implemented/applied/tested/unverified boundaries, actual errors and portability review. Historical Prompt 2 ceilings below describe that phase, not current authorization.
 
