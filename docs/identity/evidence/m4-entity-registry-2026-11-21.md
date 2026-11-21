@@ -34,3 +34,9 @@ Other checks: preflight OK; build OK. Full `vitest run src`: 667 passed, 1 faile
 - Item 5 unresolved.
 
 Rollback: drop the four `zz_entity_sync_*` triggers, leave additive tables inert; never revert M0/Prompt 3 guards.
+
+## Security finding follow-up — 2026-11-21
+- Finding `lov_db_function_definer_returns_protected_v1_65581152717d7ef2` (scanner level error / critical): `public.news_delivery_state()` SECURITY DEFINER, executable by anon/authenticated, returned newsletter provider and sender address from `news_newsletter_settings`.
+- Actionable (not stale): the only callers are server-side admin clients in `supabase/functions/news-subscribe` and `news-campaign-worker`; no browser caller in `src/`.
+- Fix: `drizzle/migrations/0028_p4_revoke_news_delivery_state_browser.sql` — `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated; GRANT EXECUTE ... TO service_role;`. Read-back: anon=f, authenticated=f, service_role=t. Finding marked fixed; no other findings touched (161 non-critical remain).
+- No Edge deployment, no Auth/settings change, Prompt 3 guards untouched.
