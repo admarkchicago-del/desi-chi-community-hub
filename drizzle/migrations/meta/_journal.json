@@ -204,6 +204,13 @@
       "when": 1795241290532,
       "tag": "0028_p4_revoke_news_delivery_state_browser",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795241398052,
+      "tag": "0029_revoke_internal_definer_helpers_and_scope_news_ops",
+      "breakpoints": true
     }
   ]
 }
