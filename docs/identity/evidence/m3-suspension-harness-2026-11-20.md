@@ -1,8 +1,8 @@
-# Item 14 temporary harness — PREPARED, NOT EXECUTED
+# Item 14 — PASS (UA + supplied PROV); temporary harness RETIRED
 
-Staging project cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0; backend aixgvkpakcwjudcrofxb. Function `staging-disposable-ban`. Deployment confirmed; final submitted source SHA256 `a3dc06d9a94043c5a80ddf1f49f0154e902e337ff52aadf0b5908026002aad4b`. No actual user-session invocation, provider write, account inspection, email, settings, cleanup, source mutation, migration or publishing occurred. Disposable account preserved. Retained baseline 1 user / 0 sessions / 0 factors remains the prior counts-only baseline; NOT re-queried this turn.
+Historical preparation record (superseded by acceptance/cleanup below): staging project cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0; backend aixgvkpakcwjudcrofxb. Function `staging-disposable-ban`. Deployment confirmed; final submitted source SHA256 `a3dc06d9a94043c5a80ddf1f49f0154e902e337ff52aadf0b5908026002aad4b`. No actual user-session invocation, provider write, account inspection, email, settings, cleanup, source mutation, migration or publishing occurred. Disposable account preserved. Retained baseline 1 user / 0 sessions / 0 factors remains the prior counts-only baseline; NOT re-queried this turn.
 
-## Exact boundaries and provenance
+## Historical prepared boundaries and provenance
 - project_info read confirmed tool/backend/client bound to the staging instance; preflight confirmed exact config ref/origin. Function accepts only the exact managed Cloud URL or that same ref's standard backend URL; an optional runtime project ref mismatch denies. No suffix match, caller-supplied backend or source URL.
 - Managed runtime URL/service key are server-only; absence returns 503. Configured secret names only inspected, no secret values read. Existing functions use these runtime-injected variables. This is a deliberate temporary exception to the copied-effect disabling import; other functions unchanged.
 - Exact preview Origin only: `https://id-preview--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app`. POST only except non-mutating OPTIONS. No query or body bytes; zero-byte transport streams accepted. No redirects, action/user/duration/SQL input.
@@ -11,10 +11,10 @@ Staging project cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0; backend aixgvkpakcwjudcrof
 - Staging catalog read: actor_active consults only current UID's banned_until; freshness calls session_valid which denies active bans; require raises 42501 when freshness is not TRUE. 42501 also occurs for stale MFA: app denial PASS alone cannot prove suspension caused it. Provider ban does not certify existing-session revocation.
 - Precheck and update are separate provider admin operations, not an atomic compare-and-set. No concurrent runs/other admin edits authorized; do not run multiple tabs. Active-ban check is not represented as a database lock.
 
-## Implemented exact UI sequence
+## Historical UI sequence (removed)
 Route `/staging/assurance-probe`; button **Begin 5-minute suspension test**, explicit five-minute consequence. Synchronous page guard plus tab-memory latch, no retry after uncertain result. Exact-origin/client-backend/disposable getUser gate first. Calls `functions.invoke('staging-disposable-ban')` with NO options/body, then only after exact success `rpc('account_security_require_v1')` once. PASS only for error.code `42501`; other errors or success FAIL. No refresh/signout/login loop initiated by harness; ordinary shared AuthProvider behavior remains unchanged.
 
-## Evidence this turn
+## Historical preparation evidence
 - `stagingSuspensionHandler.test.ts`: 13/13 MOCK (including real-SDK/mock-HTTP); origin/method/backend/body/exact user/current-ban/fixed 300s/error/no retry.
 - `stagingSuspensionProbe.test.tsx`: 6/6 MOCK: fixed no-args invocation/order, exact 42501 classification, user/origin gate, deferred one-shot/no retry, double-click UI.
 - `stagingAssuranceProbe.test.ts`: existing 5/5 MOCK. Total **24/24 in 3 focused files**; no unrelated rerun.
@@ -23,12 +23,20 @@ Route `/staging/assurance-probe`; button **Begin 5-minute suspension test**, exp
 - Final live unauthenticated checks: exact OPTIONS 204 (POST, OPTIONS); other-origin OPTIONS 403; exact GET 405; other-origin POST 403; exact zero-body POST without auth 401; exact `{}` POST 400. No authenticated request or mutation possible in these checks.
 - **Wire-CORS limitation:** managed hosting reflects request Origin and broad allowed methods on denial responses despite the handler setting exact origin. Initial post-deploy preflight also briefly returned reflected 204 before propagation; final foreign OPTIONS 403. Foreign requests are rejected before Auth/admin work, but exact CORS on EVERY wire response is NOT certified/satisfied. No platform settings changed. Application authorization stays closed; no widening to accommodate hosting.
 
-## User steps and recovery
+## Historical user steps and recovery (completed; do not repeat)
 1. Use ONE staging preview tab signed in normally as disposable user. Verify authenticator on Security page, return within ten minutes, run the existing check and confirm fresh=yes / all PASS (separates pre-existing freshness denial).
 2. Click **Begin 5-minute suspension test** ONCE. Record the safe result, then manually refresh and try password sign-in during the five-minute window. Report rejection without credentials or raw links/tokens.
 3. Wait at least five minutes from confirmed success (allow a little clock/network margin); sign in normally again. Report success. Do not repeat a suspension on unknown outcome.
 Auto-expiry is the only implemented recovery. SDK supports `ban_duration:'none'`, but NO restore endpoint exists; emergency agent/root restoration needs a separately reviewed exact-scoped temporary path. No arbitrary account deletion, password change, MFA removal or settings workaround.
 
-## Readiness / rollback
-Item 10 fresh/stale probes PASS as UA report this request, not captured JWT/HTTP; positive staff approval/consume binding/replay still synthetic. Item 14 prepared/deployed, execution and expiry acceptance OPEN. Item 13 confirmation OPEN, item 5 provider endpoints enforce provider rules, not app ten-minute window. Recovery UA complete and prior focused 256/256/related 274/274 preserved; canonical hub fixture baseline-only 18/18 preserved.
-Safe only for this bounded single-disposable assisted test with the noted wire-CORS limitation; no full Prompt 3 completion or next-phase activation. After evidence is accepted, separately remove deployed temporary function and staging probe controls; never promote them. Rollback preserves all M0/Prompt3 guards and migration 0026. No unban/confirmation plans executed. If service errors or unexpected denial class occur, stop, wait for expiry, report safe outcome; do not retry or weaken guards.
+## Acceptance and cleanup — 2026-11-21
+- **PASS UA + PROV (user-supplied scoped evidence):** active ban until 2026-11-21T00:05:36.947857Z; sign-in denied during window; sign-in succeeded after automatic expiry; scoped DB currently_suspended=false. No new agent account query or automated provider HTTP capture.
+- Immediate harness 42501 UI text was NOT separately captured. Prior fixed fresh/stale probe UA PASS and historical 24/24 MOCK retained; no independent immediate existing-JWT denial or universal session revocation claim.
+- Staging identity independently confirmed through project_info before deletion. delete_edge_functions({function_names:["staging-disposable-ban"]}) succeeded with no approval pause. Unauthenticated GET, no redirects/credentials, returned **404 / NOT_FOUND**. This confirms route removal; tool confirmed deletion (no separate inventory listing available).
+- Removed supabase/functions/staging-disposable-ban/{index.ts,handler.ts,AGENTS.md}, src/lib/staging/suspensionProbe.ts, src/test/stagingSuspensionHandler.test.ts, src/test/stagingSuspensionProbe.test.tsx and temporary controls/state/import from AssuranceProbe.tsx. No remaining executable references in src or functions. Privileged endpoint not left dormant.
+- Retained /staging/assurance-probe, user-triggered fixed read/denial checks only. Added mocked page checks for no automatic calls and exact five calls/no Edge invocation. Focused tests **7/7 in 2 files**, preflight OK, actual preflight_selftest.py **12/12**. Automatic preview build **2026-11-21T00:08:28Z build OK**. Signed-out 1280×1800 screenshot verifies Run check visible, suspension absent; no click/session/auth write performed.
+- No Auth settings, ban restoration mutation, users/data deletion, factors, credentials, retained-account reads, migrations, source/live or publishing changes. Ban expired naturally; disposable preserved. Prior retained baseline 1 user / 0 sessions / 0 factors not re-queried.
+
+## Readiness / fail-closed rollback
+Remaining: item 13 signup confirmation (requires separately reviewed setting window + synthetic user-controlled inbox), item 5 direct-provider rules do not certify app ten-minute window, item 10 positive genuine staff action/target/session binding/replay synthetic only. Recovery UA, suspension UA+PROV and previous focused 256/256/274/274 remain preserved; accountHubSql 18/18 baseline compatibility only.
+Safe to accept this cleanup, **not** full Prompt 3 or Prompt 4/promotion. Keep temporary surface retired; rollback must not redeploy it or re-enable UI, and must preserve M0/Prompt3/0026 guards. Any future test needs separately reviewed scope. No additional suspension/recovery user step required. Intentional unavailable workflows unchanged; no automatic activation.

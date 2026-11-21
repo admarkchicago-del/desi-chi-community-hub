@@ -1,2 +1,0 @@
-- This temporary function is staging-only and fixed to the disposable caller; remove its deployment after assisted acceptance, never promote it, because it is a test-only Auth mutation surface.
-- Origin rejection is enforced by the handler even when managed hosting overrides wire CORS; document that hosting limitation rather than widening authorization.
