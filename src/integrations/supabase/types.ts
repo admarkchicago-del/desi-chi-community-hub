@@ -3812,6 +3812,7 @@ export type Database = {
           id: string
           lifecycle: string
           migration_state: string
+          ownership_version: number
           slug: string
           updated_at: string
         }
@@ -3821,6 +3822,7 @@ export type Database = {
           id?: string
           lifecycle?: string
           migration_state?: string
+          ownership_version?: number
           slug: string
           updated_at?: string
         }
@@ -3830,10 +3832,89 @@ export type Database = {
           id?: string
           lifecycle?: string
           migration_state?: string
+          ownership_version?: number
           slug?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      entity_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          assignment_ends_at: string | null
+          assignment_starts_at: string | null
+          created_at: string
+          entity_id: string
+          event_id: string | null
+          expires_at: string
+          facet_id: string
+          facet_kind: string
+          id: string
+          issuer_user_id: string
+          recipient_email: string
+          revoked_at: string | null
+          revoked_reason: string | null
+          role_template: string
+          state: string
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          assignment_ends_at?: string | null
+          assignment_starts_at?: string | null
+          created_at?: string
+          entity_id: string
+          event_id?: string | null
+          expires_at?: string
+          facet_id: string
+          facet_kind: string
+          id?: string
+          issuer_user_id: string
+          recipient_email: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          role_template: string
+          state?: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          assignment_ends_at?: string | null
+          assignment_starts_at?: string | null
+          created_at?: string
+          entity_id?: string
+          event_id?: string | null
+          expires_at?: string
+          facet_id?: string
+          facet_kind?: string
+          id?: string
+          issuer_user_id?: string
+          recipient_email?: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          role_template?: string
+          state?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_invitations_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entity_invitations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       entity_mapping_exceptions: {
         Row: {
@@ -3967,6 +4048,7 @@ export type Database = {
           entity_id: string
           facet_id: string
           facet_kind: string
+          granted_by: string | null
           id: string
           member_id: string
           revoked_at: string | null
@@ -3980,6 +4062,7 @@ export type Database = {
           entity_id: string
           facet_id: string
           facet_kind: string
+          granted_by?: string | null
           id?: string
           member_id: string
           revoked_at?: string | null
@@ -3993,6 +4076,7 @@ export type Database = {
           entity_id?: string
           facet_id?: string
           facet_kind?: string
+          granted_by?: string | null
           id?: string
           member_id?: string
           revoked_at?: string | null
@@ -4064,6 +4148,7 @@ export type Database = {
           event_id: string
           expires_at: string
           id: string
+          invitation_id: string | null
           revoked_at: string | null
           user_id: string
           valid_from: string
@@ -4075,6 +4160,7 @@ export type Database = {
           event_id: string
           expires_at: string
           id?: string
+          invitation_id?: string | null
           revoked_at?: string | null
           user_id: string
           valid_from?: string
@@ -4086,6 +4172,7 @@ export type Database = {
           event_id?: string
           expires_at?: string
           id?: string
+          invitation_id?: string | null
           revoked_at?: string | null
           user_id?: string
           valid_from?: string
@@ -5479,6 +5566,45 @@ export type Database = {
           require_published?: boolean
           target_slots?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      identity_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          detail: Json
+          entity_id: string | null
+          facet_id: string | null
+          facet_kind: string | null
+          id: number
+          target_user_id: string | null
+          transaction_id: number
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          detail?: Json
+          entity_id?: string | null
+          facet_id?: string | null
+          facet_kind?: string | null
+          id?: number
+          target_user_id?: string | null
+          transaction_id?: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          detail?: Json
+          entity_id?: string | null
+          facet_id?: string | null
+          facet_kind?: string | null
+          id?: number
+          target_user_id?: string | null
+          transaction_id?: number
         }
         Relationships: []
       }
@@ -13838,6 +13964,18 @@ export type Database = {
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      entity_transfer_v1: {
+        Args: {
+          _business_id: string
+          _entity_id: string
+          _expected_owner_id: string
+          _expected_version: number
+          _new_owner_id: string
+          _organizer_id: string
+          _reason: string
+        }
+        Returns: Json
       }
       event_admin_review: {
         Args: { _decision: string; _event_id: string; _notes?: string }

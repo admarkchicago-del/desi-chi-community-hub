@@ -218,6 +218,13 @@
       "when": 1795241831154,
       "tag": "0030_p4_closeout_facet_revocation_and_grant_provenance",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795243486690,
+      "tag": "0031_p5_governed_entity_transfer",
+      "breakpoints": true
     }
   ]
 }
