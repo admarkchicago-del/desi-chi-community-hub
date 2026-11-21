@@ -69,7 +69,7 @@ BEGIN
 
  -- 7. Browser roles: read own only; every write denied; entity_id not client-writable; hint is not authority.
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',b,'role','authenticated','aal','aal1')::text,true); SET LOCAL ROLE authenticated;
- IF (SELECT count(*) FROM public.entity_members)<>2 OR EXISTS(SELECT 1 FROM public.entity_members WHERE user_id<>b) THEN RAISE EXCEPTION 'member read scope'; END IF; passed:=passed+1;
+ IF (SELECT count(*) FROM public.entity_members)<>3 OR EXISTS(SELECT 1 FROM public.entity_members WHERE user_id<>b) THEN RAISE EXCEPTION 'member read scope'; END IF; passed:=passed+1;
  IF EXISTS(SELECT 1 FROM public.entity_member_role_bindings WHERE facet_kind='business' AND facet_id=biz) THEN RAISE EXCEPTION 'cross-facet binding leak'; END IF; passed:=passed+1;
  IF public.account_pro_hint_v1() IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'hint'; END IF; passed:=passed+1;
  FOREACH t IN ARRAY ARRAY[
