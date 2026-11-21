@@ -225,6 +225,13 @@
       "when": 1795243486690,
       "tag": "0031_p5_governed_entity_transfer",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795243829001,
+      "tag": "0032_p5_permission_engine_invites_actors_bootstrap",
+      "breakpoints": true
     }
   ]
 }

@@ -173,6 +173,45 @@ export type Database = {
         }
         Relationships: []
       }
+      actors: {
+        Row: {
+          created_at: string
+          entity_id: string | null
+          id: string
+          kind: string
+          profile_user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          kind: string
+          profile_user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          kind?: string
+          profile_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "actors_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: true
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "actors_profile_user_id_fkey"
+            columns: ["profile_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       admin_assignments: {
         Row: {
           assignee_id: string | null
@@ -11577,6 +11616,14 @@ export type Database = {
         Args: { _action: string; _target: Json }
         Returns: Json
       }
+      actor_public_v1: {
+        Args: { _actor_ids: string[] }
+        Returns: {
+          actor_id: string
+          display_name: string
+          kind: string
+        }[]
+      }
       admin_billing_health: { Args: never; Returns: Json }
       admin_billing_reconciliation: {
         Args: never
@@ -14333,6 +14380,52 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      identity_assignment_revoke_v1: {
+        Args: { _assignee_member_id: string; _event_id: string }
+        Returns: number
+      }
+      identity_bootstrap_v1: { Args: never; Returns: Json }
+      identity_capability_manifest_v1: { Args: never; Returns: Json }
+      identity_decision_v1: {
+        Args: { _capability: string; _scope_id: string; _scope_kind: string }
+        Returns: Json
+      }
+      identity_invite_accept_v1: { Args: { _token: string }; Returns: Json }
+      identity_invite_create_v1: {
+        Args: {
+          _assignment_ends_at?: string
+          _assignment_starts_at?: string
+          _event_id?: string
+          _facet_id: string
+          _facet_kind: string
+          _recipient_email: string
+          _role_template: string
+        }
+        Returns: string
+      }
+      identity_invite_revoke_v1: {
+        Args: { _invitation_id: string }
+        Returns: undefined
+      }
+      identity_invites_expire_v1: { Args: never; Returns: number }
+      identity_member_revoke_v1: {
+        Args: { _facet_id: string; _facet_kind: string; _member_id: string }
+        Returns: undefined
+      }
+      identity_member_role_change_v1: {
+        Args: {
+          _facet_id: string
+          _facet_kind: string
+          _member_id: string
+          _new_template: string
+        }
+        Returns: string
+      }
+      identity_my_access_v1: { Args: never; Returns: Json }
+      identity_roster_v1: {
+        Args: { _facet_id: string; _facet_kind: string }
+        Returns: Json
       }
       increment_deal_click: { Args: { _deal_id: string }; Returns: undefined }
       increment_deal_view: { Args: { _deal_id: string }; Returns: undefined }
