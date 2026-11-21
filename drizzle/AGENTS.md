@@ -1,0 +1,1 @@
+- Entity registry/`entity_id` writes go only through private sync triggers; shared business+organizer transfers need an explicit multi-facet path (prevents split identities).
