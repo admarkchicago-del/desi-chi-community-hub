@@ -104,4 +104,11 @@ Remaining gaps: unchanged legacy submitter authority, historical-migration test 
 User expressly authorized Prompt 4 foundation work in isolated staging only, professional activation OFF. Prompt 4 closeout: migration 0030 fixes facet-delete revocation, organizer quarantine parity, exception-aware membership settlement, grant provenance/immutability, event-unlink revocation and adds a link/transfer row lock; newsletter worker auth no longer trusts unverified JWT payloads (not deployed). Evidence: evidence/m4-closeout-2026-11-21.md.
 - Item 5 UNRESOLVED/UNACCEPTED: provider-direct account endpoints (password/email update, factor unenroll, logout) follow the provider's native rules, not the app's custom ten-minute freshness window. Production-only owner decision outstanding: accept that boundary or fund an enforceable control.
 - BLOCKED/UNVERIFIED: two-session ownership race proof; business-facet DELETE execution; hosted newsletter delivery and worker redeploy; local runtime newsletter caller test; editor-positive/own-story workflows; real-data backfill rehearsal (release blocker).
-- NOT PROMOTABLE; Prompt 5 not started.
+- NOT PROMOTABLE; Prompt 5 not started (historical, superseded below).
+
+## Prompt 5 (2026-11-21, staging only, authorized)
+Migrations 0031 (governed staff transfer, ownership version, invitation shape, identity audit) and 0032 (capability manifest, V3 templates/ceilings, invitations, actors, bootstrap, My access). Professional activation OFF. Evidence: evidence/m5-permission-engine-2026-11-21.md.
+- Hosted fixtures: M5 21/21, M4 closeout 14/14, M4 registry 146/146; anon HTTP denials; local disposable PG 58/58 + two-session race; Vitest 331/331; preflight/build OK.
+- BLOCKED/UNVERIFIED: hosted two-writer race (local only); hosted signed-in API success paths; entitlement adapter; real invitation delivery; real-data rehearsal (release blocker).
+- Item 5 UNRESOLVED/UNACCEPTED (provider-direct endpoints follow native provider rules, not the custom ten-minute window).
+- NOT PROMOTABLE; Prompt 6/7 adapters and any UI not started.

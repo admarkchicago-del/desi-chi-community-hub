@@ -1,0 +1,50 @@
+INSERT 0 5
+INSERT 0 5
+INSERT 0 2
+INSERT 0 2
+INSERT 0 1
+== Race 1: two competing governed transfers from version 0 ==
+S1 SET
+S1 BEGIN
+S1 {"sub": "7fcb9907-72a4-44a2-941e-3e6ce5654f5b", "role": "authenticated", "session_id": "00000000-0000-4000-8000-3e6ce5654f5b"}|on|on
+S1 pid=31856 start=2026-11-21 06:43:42.648772+00
+S1 result={"entity_id": "6e14c4e1-de66-4887-a919-edddc89461ba", "new_owner_id": "d1970874-7981-4dac-b922-9e888912fb56", "ownership_version": 2, "previous_owner_id": "938ffb58-8114-4447-bb2b-d896173ca327", "revoked_assignments": 0, "revoked_invitations": 0}
+S1 after_call=2026-11-21 06:43:42.660205+00
+S1 
+S1 COMMIT
+S1 commit_or_end=2026-11-21 06:43:45.663007+00
+S2 SET
+S2 BEGIN
+S2 {"sub": "00a86866-e8a4-4f5d-a6ef-2e2e1b76d6ce", "role": "authenticated", "session_id": "00000000-0000-4000-8000-2e2e1b76d6ce"}|on|on
+S2 pid=31872 start=2026-11-21 06:43:43.651221+00
+S2 ERROR:  Stale ownership: expected owner or version no longer current
+S2 CONTEXT:  PL/pgSQL function private.entity_transfer_core(uuid,uuid,uuid,uuid,uuid,bigint,uuid,text) line 21 at RAISE
+S2 PL/pgSQL function public.entity_transfer_v1(uuid,uuid,uuid,uuid,bigint,uuid,text) line 9 at RETURN
+S2 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+S2 ERROR:  current transaction is aborted, commands ignored until end of transaction block
+S2 ROLLBACK
+S2 commit_or_end=2026-11-21 06:43:45.663911+00
+== Readback ==
+biz_owner_is_F=true
+org_owner_is_F=true
+version=2 (baseline 0)
+active_owner_bindings=2 distinct_owner_users=1
+G_active_bindings=0
+transfer_audits=1
+S1_consumed=true
+S2_consumed=false
+== Race 2: organizer link vs native business transfer (unlinked business) ==
+S1 SET
+S1 BEGIN
+S1 UPDATE 1
+S1 tx1 updated 2026-11-21 06:43:45.682057+00
+S1 
+S1 COMMIT
+S1 tx1 commit 2026-11-21 06:43:48.685943+00
+S2 SET
+S2 tx2 start 2026-11-21 06:43:46.678117+00
+S2 INSERT 0 1
+S2 tx2 done 2026-11-21 06:43:48.687932+00
+org3_entity_null=true
+org3_exception=linked_owner_mismatch
+A_active_on_biz3_entity=0

@@ -1,6 +1,8 @@
 # Prompt 4 staging (V3 M1+M2) — 2026-11-21
 - [x] Verify profile/ownership references; correct transfer/revocation rules; apply additive 0027 registry + owner sync; synthetic rollback harness 146/146. See docs/identity/evidence/m4-entity-registry-2026-11-21.md.
-- [ ] Governed multi-facet transfer RPC and two-session concurrency test (Prompt 5 scope).
+- [x] Governed multi-facet transfer RPC (0031); two-session race proven on LOCAL disposable PG only — hosted two-writer proof still blocked.
+- [x] Prompt 5 backend: engine, manifest, templates/ceilings, invitations, actors, bootstrap, My access (0032). See docs/identity/evidence/m5-permission-engine-2026-11-21.md.
+- [ ] Hosted signed-in verification of Prompt 5 success paths (needs supported fresh AAL2 session + temporary staff role, explicit authorization).
 - [ ] Real-data backfill proof on a snapshot before promotion.
 - [ ] Item 5 provider freshness boundary — unresolved, owner decision required.
 
