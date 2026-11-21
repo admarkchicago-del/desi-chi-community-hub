@@ -2,13 +2,15 @@
 - [x] Item 10 approval/replay acceptance PASS (UA + PROV) for mapped jobs_renew approval contract; operator cleanup done; temporary /staging/approval-replay-probe removed. Not proven: business effect, provider-direct endpoints, cross-session. See m3-approval-replay-probe-2026-11-21.md.
 - [x] Prepare/deploy temporary exact-disposable five-minute suspension harness; 24/24 mock tests, build/preflight and evidence. Hosting denial wire-CORS limitation disclosed; no Auth writes.
 - [x] Item14 UA + supplied PROV denial/automatic-expiry PASS; remove deployment and mutation UI/client/tests, confirm GET 404 NOT_FOUND; focused 7/7, preflight/self-tests 12/12, build OK. Preserve disposable; no Auth/settings writes.
-- [ ] Prompt3 remaining: item10 positive genuine staff binding/replay synthetic only; item13 confirmation needs reviewed settings/inbox scope; item5 direct-provider limitation. Prompt 3 stays conditional.
+- [x] Item13 confirmation delivery/link acceptance/confirmed signed-in access PASS (UA + supplied PROV); setting restored and exact signup-test cleanup verified. Pre-confirmation sign-in denial NOT independently observed.
+- [x] Final verified staging-scope implementation/testing and temporary cleanup finished; 314/314 local tests, isolation 12/12, preflight PASS. See docs/identity/evidence/m3-final-reconciliation-2026-11-21.md.
+- [ ] Production exit: CONDITIONAL / NOT PROMOTABLE solely on Item5 provider-native boundary; requires explicit owner acceptance or enforceable control architecture. No Prompt4 or rollout.
 - [x] Atomic partial Events batch import and exact private child contract.
 - [x] Narrow native claim/transfer role insert contract and concurrency graph.
 - [x] Native owner renewal parity and remaining reviewed lifecycle corrections.
 - [x] Auth event ordering, denial cleanup, recovery cancellation/session freshness and focused tests.
-- [x] Hosted rollback checks, comparable Auth fingerprints, catalog/evidence/status and cleanup.
-- [ ] Real provider acceptance — user confirms disposable password sign-in at 23:06 UTC; prerequisite completed by user. Sandbox remains signed_out; supported live-preview inspection fails preview_bridge_unavailable (HTTP 404), so actual password session identity/AMR cannot yet be verified. Do not substitute approval session, retry mint, or ask for credentials. Preserve test account pending supported access and assisted MFA/recovery/revocation.
+- [x] Hosted rollback checks, nonsensitive Auth counts, catalog/evidence/status and cleanup (credential-derived fingerprints are not accepted preservation evidence).
+- [x] Genuine user-assisted password/MFA/recovery/revocation and scoped Item10 approval acceptance completed with documented provider corroboration and limitations; no bridge substituted for genuine evidence. Existing disposable preserved.
 - [x] Disposable bridge independent checks: exact identity, preferences save/reload, low-assurance denials, recovery non-session rejection; 38 affected local tests. Preservation uses nonsensitive counts/narrow metadata only (independent baseline 1/0/0), never credential-derived hashes; absent retained session predates tests. Native privacy request success blocked by missing session_id, no retry. One disposable preference row retained for later exact-scoped cleanup.
 
 # Public desktop typography
@@ -94,6 +96,6 @@
 - [x] Audit hosted/SDK security capability, profile provisioning and sensitive surfaces; preserve current login.
 - [x] Apply partial safe auth/recovery, real account preferences/MFA/session/privacy entry points and fail-closed server step-up; limitations in M3 evidence.
 - [x] Focused 17 unit checks, 12 preflight, 64 real bridge HTTP checks and signed-in/mobile UI; restoration and portability/rollback recorded.
-- [ ] Remaining exact mappings: nested child-action/role/inventory workflows and mixed owner content lifecycles require reviewed operation graphs; delivery/activation forbidden, provider provenance/direct controls and privacy fulfillment need separate capabilities/product retention decisions. Current unsupported surfaces explicitly blocked; no raw/unprotected calls.
-- [ ] Complete genuine disposable-account MFA/recovery/refresh/revocation/replay lifecycle and sensitive happy paths; blocked by unavailable disposable-account approval and bridge missing assurance/session claims. No Prompt 4 or promotion.
+- [x] Verified mappings finished for authorized staging scope; unsupported operations intentionally fail closed. Deferred enablement/fulfillment requires separately reviewed graphs/capabilities/retention decisions, not outstanding authorized implementation. Delivery/activation forbidden; no raw/unprotected calls.
+- [x] Verified genuine disposable-account lifecycle and scoped approval/replay acceptance consolidated; unrun business-effect/cross-session cases not claimed. Item5 production boundary remains conditional; no Prompt4/promotion.
 - [x] Bounded review correction: 0007/0008 close NULL-sensitive assurance/validation; 39 rollback-only staging SQL checks, 37 focused tests, exact 79/171 definitions/callers, retained Auth fingerprints and remaining code tasks documented. No Auth account/factor mutation or provider activity.
