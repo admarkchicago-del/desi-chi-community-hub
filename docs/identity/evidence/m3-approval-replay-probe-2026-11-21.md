@@ -40,3 +40,6 @@ Prompt3 remains PARTIAL/CONDITIONAL. Item13 confirmation and item5 direct-provid
 ## Files
 
 `src/App.tsx`; `src/lib/staging/approvalReplayProbe.ts`; `src/lib/staging/AGENTS.md`; `src/pages/staging/ApprovalReplayProbe.tsx`; `src/test/stagingApprovalReplayProbe.test.ts`; `src/test/stagingApprovalReplayProbePage.test.tsx`; `roadmap.md`; this evidence document.
+## Result and cleanup (2026-11-21)
+
+Item 10 PASS (UA + PROV corroboration, 2026-11-21): stale session — require and approve('jobs_renew', fixed target A) denied 42501, zero approval rows; fresh same session — require allowed, approve target A allowed, consume target B denied 42501, consume exact A allowed once, repeat consume denied 42501. Provider ledger: exactly one jobs_renew row for target A {"_job_id":"00000000-0000-4000-8000-000000000003","_days":1}, consumed_at set, consumed_transaction 5364, no target-B row. Proves stale/fresh gate, exact-target binding, single consumption, mismatch denial and replay denial for the mapped jobs_renew approval contract only. NOT proven: actual jobs_renew business-effect execution (never called), provider-direct endpoint enforcement, cross-session cases (not run). Operator cleanup outside this turn: consumed approval row and temporary moderator role deleted; read-back zero approval/role rows for disposable user. Temporary probe route/page/module/tests removed.
