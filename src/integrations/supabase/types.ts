@@ -844,6 +844,7 @@ export type Database = {
           created_at: string
           description: string | null
           email: string | null
+          entity_id: string | null
           featured: boolean
           featured_ends_at: string | null
           featured_source: string | null
@@ -892,6 +893,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           email?: string | null
+          entity_id?: string | null
           featured?: boolean
           featured_ends_at?: string | null
           featured_source?: string | null
@@ -940,6 +942,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           email?: string | null
+          entity_id?: string | null
           featured?: boolean
           featured_ends_at?: string | null
           featured_source?: string | null
@@ -980,6 +983,13 @@ export type Database = {
           zip?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "businesses_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: true
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "businesses_primary_category_id_fkey"
             columns: ["primary_category_id"]
@@ -3795,6 +3805,308 @@ export type Database = {
         }
         Relationships: []
       }
+      entities: {
+        Row: {
+          created_at: string
+          display_name: string
+          id: string
+          lifecycle: string
+          migration_state: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          id?: string
+          lifecycle?: string
+          migration_state?: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          lifecycle?: string
+          migration_state?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      entity_mapping_exceptions: {
+        Row: {
+          created_at: string
+          detail: Json
+          facet_id: string
+          facet_kind: string
+          id: string
+          reason: string
+          resolved_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          facet_id: string
+          facet_kind: string
+          id?: string
+          reason: string
+          resolved_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          facet_id?: string
+          facet_kind?: string
+          id?: string
+          reason?: string
+          resolved_at?: string | null
+        }
+        Relationships: []
+      }
+      entity_mapping_journal: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity_id: string | null
+          facet_id: string
+          facet_kind: string
+          id: number
+          new_user_id: string | null
+          previous_user_id: string | null
+          transaction_id: number
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          facet_id: string
+          facet_kind: string
+          id?: number
+          new_user_id?: string | null
+          previous_user_id?: string | null
+          transaction_id?: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          facet_id?: string
+          facet_kind?: string
+          id?: number
+          new_user_id?: string | null
+          previous_user_id?: string | null
+          transaction_id?: number
+        }
+        Relationships: []
+      }
+      entity_member_grants: {
+        Row: {
+          binding_id: string | null
+          capability: string
+          created_at: string
+          facet_id: string
+          facet_kind: string
+          id: string
+          member_id: string
+          revoked_at: string | null
+          source_kind: string
+          state: string
+          valid_until: string | null
+        }
+        Insert: {
+          binding_id?: string | null
+          capability: string
+          created_at?: string
+          facet_id: string
+          facet_kind: string
+          id?: string
+          member_id: string
+          revoked_at?: string | null
+          source_kind: string
+          state?: string
+          valid_until?: string | null
+        }
+        Update: {
+          binding_id?: string | null
+          capability?: string
+          created_at?: string
+          facet_id?: string
+          facet_kind?: string
+          id?: string
+          member_id?: string
+          revoked_at?: string | null
+          source_kind?: string
+          state?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_member_grants_binding_id_fkey"
+            columns: ["binding_id"]
+            isOneToOne: false
+            referencedRelation: "entity_member_role_bindings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entity_member_grants_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "entity_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entity_member_role_bindings: {
+        Row: {
+          created_at: string
+          entity_id: string
+          facet_id: string
+          facet_kind: string
+          id: string
+          member_id: string
+          revoked_at: string | null
+          revoked_reason: string | null
+          role_template: string
+          source_kind: string
+          state: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          facet_id: string
+          facet_kind: string
+          id?: string
+          member_id: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          role_template: string
+          source_kind: string
+          state?: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          facet_id?: string
+          facet_kind?: string
+          id?: string
+          member_id?: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          role_template?: string
+          source_kind?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_member_role_bindings_member_id_entity_id_fkey"
+            columns: ["member_id", "entity_id"]
+            isOneToOne: false
+            referencedRelation: "entity_members"
+            referencedColumns: ["id", "entity_id"]
+          },
+        ]
+      }
+      entity_members: {
+        Row: {
+          created_at: string
+          entity_id: string
+          id: string
+          revoked_at: string | null
+          revoked_reason: string | null
+          state: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          id?: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          state?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          id?: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          state?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_members_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entity_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      event_assignments: {
+        Row: {
+          capability: string
+          created_at: string
+          created_by: string | null
+          event_id: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          user_id: string
+          valid_from: string
+        }
+        Insert: {
+          capability: string
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          user_id: string
+          valid_from?: string
+        }
+        Update: {
+          capability?: string
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          user_id?: string
+          valid_from?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_assignments_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       event_attendee_responses: {
         Row: {
           answer: Json | null
@@ -4270,6 +4582,7 @@ export type Database = {
           business_id: string | null
           created_at: string
           email: string | null
+          entity_id: string | null
           id: string
           invited_by: string | null
           is_active: boolean
@@ -4293,6 +4606,7 @@ export type Database = {
           business_id?: string | null
           created_at?: string
           email?: string | null
+          entity_id?: string | null
           id?: string
           invited_by?: string | null
           is_active?: boolean
@@ -4316,6 +4630,7 @@ export type Database = {
           business_id?: string | null
           created_at?: string
           email?: string | null
+          entity_id?: string | null
           id?: string
           invited_by?: string | null
           is_active?: boolean
@@ -4338,6 +4653,13 @@ export type Database = {
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_organizers_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: true
+            referencedRelation: "entities"
             referencedColumns: ["id"]
           },
         ]
@@ -11102,6 +11424,7 @@ export type Database = {
       }
       account_hub_summary_v1: { Args: never; Returns: Json }
       account_privacy_request_v1: { Args: { _kind: string }; Returns: string }
+      account_pro_hint_v1: { Args: never; Returns: boolean }
       account_profile_ensure_v1: { Args: never; Returns: undefined }
       account_security_action_tables_v1: {
         Args: { _action: string }
@@ -11931,6 +12254,7 @@ export type Database = {
           business_id: string | null
           created_at: string
           email: string | null
+          entity_id: string | null
           id: string
           invited_by: string | null
           is_active: boolean
@@ -12599,6 +12923,7 @@ export type Database = {
           created_at: string
           description: string | null
           email: string | null
+          entity_id: string | null
           featured: boolean
           featured_ends_at: string | null
           featured_source: string | null
@@ -12662,6 +12987,7 @@ export type Database = {
           created_at: string
           description: string | null
           email: string | null
+          entity_id: string | null
           featured: boolean
           featured_ends_at: string | null
           featured_source: string | null
@@ -12779,6 +13105,7 @@ export type Database = {
           created_at: string
           description: string | null
           email: string | null
+          entity_id: string | null
           featured: boolean
           featured_ends_at: string | null
           featured_source: string | null
