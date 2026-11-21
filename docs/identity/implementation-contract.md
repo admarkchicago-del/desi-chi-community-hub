@@ -3,6 +3,7 @@
 Status: Prompt 1 authorized and completed as documentation/read-only baseline only. November 14, 2026 UTC.
 
 Current authorization update (November 15): user expressly authorized Prompt 3 implementation/security tests on the verified isolated staging copy only. Earlier phase-specific restrictions remain historical; all source/live/external-effect exclusions persist. Prompt 4, publishing and production changes remain unauthorized. See current status and M3 evidence for partial capability-limited implementation.
+Current authorization update (November 21): Prompt 4 foundation is authorized in staging only with professional activation off; earlier "Prompt 4 unauthorized" lines are historical. Publishing, production and Prompt 5 remain unauthorized.
 
 Bounded review authorization (November 15): correct NULL-sensitive assurance/enforcement/validation, record exact applied RPC/table coverage and unsupported adapters, run isolated rollback-only synthetic SQL and focused local tests, verify retained Auth fingerprints. No retained Auth user/session/factor writes, provider activity, broad action-classification rewrite, source access or publication. Partial implementation remains incomplete independently of test-account availability.
 

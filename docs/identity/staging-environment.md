@@ -119,3 +119,4 @@ EXCEPTION WHEN OTHERS THEN
   RETURN NULL;
 END;
 ```
+Prompt 4 foundation/closeout (migrations 0027–0030) authorized staging-only; see evidence/m4-closeout-2026-11-21.md.
