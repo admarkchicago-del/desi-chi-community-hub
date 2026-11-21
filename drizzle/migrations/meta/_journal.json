@@ -211,6 +211,13 @@
       "when": 1795241398052,
       "tag": "0029_revoke_internal_definer_helpers_and_scope_news_ops",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795241831154,
+      "tag": "0030_p4_closeout_facet_revocation_and_grant_provenance",
+      "breakpoints": true
     }
   ]
 }
