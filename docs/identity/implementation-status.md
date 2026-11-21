@@ -10,6 +10,9 @@ Baseline timestamp: 2026-11-14 UTC. Current target: isolated staging project cd5
 | 4–13 | Not started | Not run | Prompt 3 exits not met; not authorized |
 | 14–16 | Deferred optional releases | Not run | Separate admission/payment/ranking approval; no activation |
 
+## Prompt 4 foundation — 2026-11-21
+Migration 0027 applied in staging: shared entity registry, facet-scoped bindings, sourced grants, quarantine, fail-closed owner sync. Synthetic rollback harness 146/146. Not authority for any module yet; professional activation off; Item 5 unresolved; NOT PROMOTABLE. See evidence/m4-entity-registry-2026-11-21.md.
+
 ## Latest status — 2026-11-21
 Prompt3 implementation/testing work is finished for the verified staging scope; temporary mutation/probe and signup-test cleanup complete, staging unpublished. Item13 PASS for confirmation delivery, link acceptance, confirmation and signed-in access (UA + supplied PROV); pre-confirm sign-in denial NOT independently observed. Item10 scoped stale/fresh/target/consume/replay PASS and Item14 suspension/automatic-restoration PASS preserved.
 

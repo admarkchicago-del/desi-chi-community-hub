@@ -1,3 +1,9 @@
+# Prompt 4 staging (V3 M1+M2) — 2026-11-21
+- [x] Verify profile/ownership references; correct transfer/revocation rules; apply additive 0027 registry + owner sync; synthetic rollback harness 146/146. See docs/identity/evidence/m4-entity-registry-2026-11-21.md.
+- [ ] Governed multi-facet transfer RPC and two-session concurrency test (Prompt 5 scope).
+- [ ] Real-data backfill proof on a snapshot before promotion.
+- [ ] Item 5 provider freshness boundary — unresolved, owner decision required.
+
 # Prompt 3 bounded continuation — November 15, 2026
 - [x] Item 10 approval/replay acceptance PASS (UA + PROV) for mapped jobs_renew approval contract; operator cleanup done; temporary /staging/approval-replay-probe removed. Not proven: business effect, provider-direct endpoints, cross-session. See m3-approval-replay-probe-2026-11-21.md.
 - [x] Prepare/deploy temporary exact-disposable five-minute suspension harness; 24/24 mock tests, build/preflight and evidence. Hosting denial wire-CORS limitation disclosed; no Auth writes.
