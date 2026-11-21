@@ -10,6 +10,7 @@ import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for p
 // campaign into `sent`: only this worker (plus the recipient ledger's unique
 // (campaign, subscriber) key) decides delivery outcomes.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { authorizeWorkerRequest } from './auth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -133,35 +134,32 @@ async function runCampaign(admin: ReturnType<typeof createClient>, campaignId: s
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
+  const authHeader = req.headers.get('Authorization')
+  // Authentication happens before any service-role client, RPC or mail work exists.
+  const auth = await authorizeWorkerRequest(authHeader, {
+    serviceKey,
+    expectedIssuer: `${url}/auth/v1`,
+    // getClaims verifies the token signature against the project's keys; unverifiable tokens return an error.
+    verifyToken: async (token) => {
+      const { data, error } = await createClient(url, anonKey).auth.getClaims(token)
+      return error || !data?.claims ? null : (data.claims as Record<string, unknown>)
+    },
+    // Staff-only actions are gated by a staff-scoped RPC that raises for anyone without News audience permission.
+    isStaff: async (header) => {
+      const asUser = createClient(url, anonKey, { global: { headers: { Authorization: header } } })
+      const { error } = await asUser.rpc('news_delivery_report')
+      return !error
+    },
+  })
+  if (auth.kind === 'deny') return json({ error: auth.status === 401 ? 'Unauthorized' : 'Forbidden' }, auth.status)
+  const isService = auth.kind === 'service'
   const admin = createClient(url, serviceKey)
-  const authHeader = req.headers.get('Authorization') ?? ''
-  const bearer = authHeader.replace('Bearer ', '').trim()
-  // Accept any service-role JWT (the scheduler uses the vault-stored key,
-  // which may differ from this function's env copy after a rotation).
-  let isService = bearer === serviceKey
-  if (!isService && bearer.split('.').length === 3) {
-    try {
-      const claims = JSON.parse(atob(bearer.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-      isService = claims.role === 'service_role'
-    } catch { /* not a JWT we can read */ }
-  }
 
   let body: any = {}
   try {
     body = await req.json()
   } catch { /* cron may post an empty body */ }
   const action = body.action ?? (isService ? 'cron' : '')
-
-  // Staff-only actions are gated by a staff-scoped RPC that raises for
-  // anyone without News audience permission.
-  if (!isService) {
-    if (!bearer) return json({ error: 'Unauthorized' }, 401)
-    const asUser = createClient(url, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    })
-    const { error: staffErr } = await asUser.rpc('news_delivery_report')
-    if (staffErr) return json({ error: 'Forbidden' }, 403)
-  }
 
   if (action === 'cron') {
     const { data: due } = await admin.rpc('news_campaigns_due')
