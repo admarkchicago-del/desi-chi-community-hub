@@ -1,4 +1,5 @@
 # Prompt 3 bounded continuation — November 15, 2026
+- [x] Prepare temporary genuine-session fixed approval/replay page; focused MOCK 30/30, isolation 12/12, preflight/build OK and local blocked-route check. No genuine execution, role grants, database writes, deployment or publication this turn; item10 positive acceptance remains pending. See m3-approval-replay-probe-2026-11-21.md.
 - [x] Prepare/deploy temporary exact-disposable five-minute suspension harness; 24/24 mock tests, build/preflight and evidence. Hosting denial wire-CORS limitation disclosed; no Auth writes.
 - [x] Item14 UA + supplied PROV denial/automatic-expiry PASS; remove deployment and mutation UI/client/tests, confirm GET 404 NOT_FOUND; focused 7/7, preflight/self-tests 12/12, build OK. Preserve disposable; no Auth/settings writes.
 - [ ] Prompt3 remaining: item10 positive genuine staff binding/replay synthetic only; item13 confirmation needs reviewed settings/inbox scope; item5 direct-provider limitation. Prompt 3 stays conditional.

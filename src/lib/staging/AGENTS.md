@@ -1,0 +1,2 @@
+# Temporary probes
+- Approval/replay probes use only the normal verified disposable session, fixed synthetic targets, exact preview/backend gates and a nonsensitive uncertain-approval latch; this prevents arbitrary operations and unsafe automatic retries. Never promote these probes.
