@@ -29,6 +29,16 @@ No new table or grant. Catalog checked all three functions remain SECURITY DEFIN
 Only schema/function hashes are recorded, never hashes of credentials or retained identity/session fields.
 
 ## Actual tests and environment labels
+### Evidence-only follow-up — 2026-11-22 03:12 UTC
+- Prior evidence commit: `f66bb94f0844eb30dc30b1ef033093ba5a371284`.
+- User independently reports running `scripts/staging/m4_entity_registry_sql.sql` from `e6030a8c71907c59c3603233b911dfdd94bd547a` on the approved hosted database after user approval, obtaining exactly `M4_ENTITY_REGISTRY_ROLLBACK: 146 passed, 0 failed`. Recorded as user-supplied independent hosted corroboration, separately from the agent's earlier supported-runner result; no assumption about the independent runner's role/session. Neither requested nor rerun in this follow-up.
+- Approved preflight passed again. Fresh read-only 20-item residue inventory matches every entry in the table below: profiles=2, actors=2, all other row counts=0, professional_enabled=0. No cleanup or other database mutation performed.
+- Other suites remain the actual earlier hosted results: correction 29/29, Prompt 5 21/21, Prompt 4 closeout 14/14. They were not rerun in this evidence-only follow-up. Earlier tool responses contain their exact intentional rollback markers.
+- Saved local output re-read: final 21-file focused suite 243/243 at 03:11:29 UTC; correction-only 31/31 at 03:09:40 UTC (also included in that full suite, not added again).
+- Automatic build was independently observed OK at 03:11:43 UTC in the previous closeout, after all code/test changes. The current observability build log is absent, so no fresh build observation is claimed here; only documentation changed and no manual build ran.
+- No new Auth query/write, fixture execution, role grant, delivery, activation, deployment, publication, source/live access or Prompt 6. Prior nonsensitive Auth preservation evidence remains prior evidence, not a new readback.
+- Item 5 remains unresolved/unaccepted; hosted genuine signed-in positive paths/second writer, entitlement adapter and real-data rehearsal remain unverified. This corroboration does not remove those blockers or establish production readiness.
+
 Hosted runner confirmed separately with harmless P0001 marker:
 `M5_RUNNER_READONLY_MARKER: current_user=postgres, session_user=postgres, service_role_member=t, superuser=f`.
 This is the database-owner fixture runner, NOT a genuine authenticated API session and NOT an actual `service_role` invocation.
