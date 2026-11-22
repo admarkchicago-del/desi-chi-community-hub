@@ -3,7 +3,8 @@
 - [x] Verify profile/ownership references; correct transfer/revocation rules; apply additive 0027 registry + owner sync; synthetic rollback harness 146/146. See docs/identity/evidence/m4-entity-registry-2026-11-21.md.
 - [x] Governed multi-facet transfer RPC (0031); two-session race proven on LOCAL disposable PG only — hosted two-writer proof still blocked.
 - [x] Prompt 5 backend: engine, manifest, templates/ceilings, invitations, actors, bootstrap, My access (0032). See docs/identity/evidence/m5-permission-engine-2026-11-21.md.
-- [ ] Hosted signed-in Prompt 5 verification: 03:33 UTC user-ready retry still had zero connected viewers; separate supported session inspection skipped. Open editor embedded Preview at /dashboard/account/security with existing disposable session and keep connected. No substitution/grants; safe fixture/expiry/cleanup and second actor/writer remain unestablished. See docs/identity/evidence/m5-current-session-verification-2026-11-22.md.
+- [x] Separate read-only M5 probe prepared on existing gated page; bootstrap omitted because it can write. Local tests 70/70, isolation 12/12, automatic build OK. See docs/identity/evidence/m5-read-only-probe-2026-11-22.md.
+- [ ] Hosted signed-in Prompt 5 verification: bridge unavailable; operator-reported stale assurance 4/4 denied. Genuine M5 operator read results pending via Run M5 read-only checks; no bridge retry, substitution/grants or fixtures. Second actor/writer and bounded cleanup prerequisites remain open.
 - [ ] Real-data backfill proof on a snapshot before promotion.
 - [ ] Item 5 provider freshness boundary — unresolved, owner decision required.
 

@@ -1,13 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AssuranceProbe from "@/pages/staging/AssuranceProbe";
+import { M5_PREVIEW_ORIGIN, M5_DECISION_ARGS } from "@/lib/staging/m5ReadProbe";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), invoke: vi.fn() }));
 vi.mock("@/lib/staging/environment", () => ({ isStagingCopy: () => true, configuredBackendError: () => null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   auth: { getUser: mocks.getUser }, rpc: mocks.rpc, functions: { invoke: mocks.invoke },
 } }));
-afterEach(() => { cleanup(); vi.resetAllMocks(); });
+afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); });
 
 describe("retained staging assurance page (mock only)", () => {
   it("does not make automatic auth, RPC or function calls on mount", () => {
@@ -30,6 +31,19 @@ describe("retained staging assurance page (mock only)", () => {
       ["account_security_consume_v1", { _action: "jobs_renew", _target: {} }],
       ["account_security_approve_v1", { _action: "staging_probe_unmapped_action", _target: {} }],
     ]);
+    expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+  it("runs M5 only on its separate click with the fixed read-only call list", async () => {
+    vi.stubGlobal("location", { origin: M5_PREVIEW_ORIGIN });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "4d9375f8-35de-45cd-acc0-137868397de4" } } });
+    mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "identity_my_access_v1"
+      ? { professional_enabled: false, roles: [], exceptions: [], assignments: [] }
+      : { allowed: false, reason: "launch_disabled" }, error: null }));
+    render(<AssuranceProbe />);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Run M5 read-only checks" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(2));
+    expect(mocks.rpc.mock.calls).toEqual([["identity_my_access_v1"], ["identity_decision_v1", M5_DECISION_ARGS]]);
     expect(mocks.invoke).not.toHaveBeenCalled();
   });
 });
