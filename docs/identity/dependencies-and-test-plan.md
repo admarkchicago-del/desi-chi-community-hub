@@ -1,5 +1,8 @@
 # Dependencies and baseline test plan
 
+## Current scope clarification — 2026-11-22 04:11 UTC
+The baseline/no-target statements below describe Prompt 1 historically. The canonical sixteen full definitions are present in `LOVABLE_IMPLEMENTATION_PROMPTS.md`; current active step is P5 in verified isolated staging. See `implementation-status.md` scope/finish-line reconciliation for the finite P5 checklist and exact P6 scope. Bootstrap once remains operator-pending; no call/retry or test executes in this docs update. Persistent professional OFF limits genuine positive team tests; report that constraint, never replace positive acceptance with flag-off denial or grow P5 into native dashboards. Native Personal/Business boundaries are P6, event operations P7, shell/dashboard UI P8–11, authorship/partnerships P12, integrated release review P13, optional admissions/payments/ranking P14–16. Item 5/provider-direct freshness, production backfill rehearsal and configuration remain release gates, not blanket prohibitions on separately authorized isolated preparation. P6's original P5 prerequisite remains intact; any staging continuation must explicitly disclose unresolved foundation verification rather than silently certify it. No new implementation authorization.
+
 ## Dependency order and blockers
 1. Read-only baseline completed. The supplied complete bounded sequence is now saved intact as LOVABLE_IMPLEMENTATION_PROMPTS.md; its presence is planning evidence only, not authorization to execute Prompt 2 or any later prompt.
 2. Verify isolated database/Auth/storage/functions and synthetic delivery/payment sinks before any application or integration writes. No target exists in this baseline.
