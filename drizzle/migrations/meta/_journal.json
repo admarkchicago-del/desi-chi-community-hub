@@ -232,6 +232,13 @@
       "when": 1795243829001,
       "tag": "0032_p5_permission_engine_invites_actors_bootstrap",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795315746815,
+      "tag": "0033_p5_suspended_invites_effective_access",
+      "breakpoints": true
     }
   ]
 }

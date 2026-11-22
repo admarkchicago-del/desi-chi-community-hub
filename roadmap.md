@@ -1,3 +1,4 @@
+- [ ] Prompt 5 bounded correction: apply candidate 0033; suspended invite/effective-access/provenance hosted rollback tests; rerun 21 + 14 + 146; residue, evidence and commit. Professional off; Item 5 open.
 # Prompt 4 staging (V3 M1+M2) — 2026-11-21
 - [x] Verify profile/ownership references; correct transfer/revocation rules; apply additive 0027 registry + owner sync; synthetic rollback harness 146/146. See docs/identity/evidence/m4-entity-registry-2026-11-21.md.
 - [x] Governed multi-facet transfer RPC (0031); two-session race proven on LOCAL disposable PG only — hosted two-writer proof still blocked.

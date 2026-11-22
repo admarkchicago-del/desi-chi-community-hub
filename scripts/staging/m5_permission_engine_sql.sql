@@ -51,7 +51,7 @@ BEGIN
    AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j->'workspaces') w WHERE w->>'kind'='organizer') AND jsonb_array_length(j->'assignments')=1 AND position('@' IN j::text)=0;
  IF ok THEN passed:=passed+1; ELSE failed:=failed||'H10 bootstrap scoped, no emails'::text; END IF;
  j := private.identity_my_access(b);
- ok := jsonb_array_length(j->'roles')=2 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j->'roles') x WHERE x->>'status'<>'active') AND jsonb_array_length(j->'assignments')=2;
+ ok := jsonb_array_length(j->'roles')=2 AND EXISTS(SELECT 1 FROM jsonb_array_elements(j->'roles') x WHERE x->>'facet_id'=biz::text AND x->>'status'='partial' AND x->>'recorded_state'='active' AND x->'capability_decisions'->>'team.invite'='assurance_unavailable') AND EXISTS(SELECT 1 FROM jsonb_array_elements(j->'roles') x WHERE x->>'facet_id'=biz2::text AND x->>'status'='partial' AND x->'capability_decisions'->>'billing.manage'='entitlement_unverified') AND jsonb_array_length(j->'assignments')=2;
  IF ok THEN passed:=passed+1; ELSE failed:=failed||'H11 my access resolves actual grants'::text; END IF;
  j := private.identity_roster(a,'business',biz);
  ok := jsonb_array_length(j->'members')=2 AND j->'pending_invitations'->0->>'recipient'='p***@example.test' AND position('p5.pending' IN j::text)=0;
