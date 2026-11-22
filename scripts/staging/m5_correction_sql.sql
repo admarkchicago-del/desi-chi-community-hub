@@ -83,6 +83,17 @@ BEGIN
  checks:=checks||jsonb_build_object('C20 quarantine covers assignments and exceptions',NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j->'assignments') r WHERE r->>'decision_reason'<>'scope_ineligible') AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j->'exceptions') r WHERE r->>'decision_reason'<>'scope_ineligible'));
  checks:=checks||jsonb_build_object('C21 quarantine leaves unrelated entity effective',private.identity_decide(b,'business.profile.edit','business',biz2)='allow');
  PERFORM set_config('app.entity_sync','on',true); UPDATE public.entities SET migration_state='migrated' WHERE id=ent; PERFORM set_config('app.entity_sync','',true);
+ PERFORM set_config('app.entity_sync','on',true);
+ INSERT INTO public.entity_member_grants(member_id,capability,facet_kind,facet_id,source_kind) VALUES
+ (ma,'billing.manage','business',biz,'exception'),(ma,'team.invite','business',biz,'exception');
+ PERFORM set_config('app.entity_sync','',true);
+ j:=private.identity_my_access(a);
+ checks:=checks||jsonb_build_object('C27 active exception entitlement denial is effective false',EXISTS(SELECT 1 FROM jsonb_array_elements(j->'exceptions') r WHERE r->>'capability'='billing.manage' AND r->>'recorded_state'='active' AND r->>'decision_reason'='entitlement_unverified' AND NOT (r->>'effective')::boolean));
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ j:=private.identity_my_access(a);
+ checks:=checks||jsonb_build_object('C28 active exception freshness denial is effective false',EXISTS(SELECT 1 FROM jsonb_array_elements(j->'exceptions') r WHERE r->>'capability'='team.invite' AND r->>'recorded_state'='active' AND r->>'decision_reason'='assurance_required' AND NOT (r->>'effective')::boolean));
+ checks:=checks||jsonb_build_object('C29 active assignment freshness denial is effective false',EXISTS(SELECT 1 FROM jsonb_array_elements(j->'assignments') r WHERE r->>'capability'='checkin.undo' AND r->>'recorded_state'='active' AND r->>'decision_reason'='assurance_required' AND NOT (r->>'effective')::boolean));
+ PERFORM set_config('request.jwt.claims','{}',true);
  SELECT ownership_version INTO v FROM public.entities WHERE id=ent;
  j:=private.entity_transfer_core(NULL,ent,biz,org,a,v,b,'synthetic correction transfer');
  checks:=checks||jsonb_build_object('C22 transfer exact canonical owners and version', (SELECT owner_id FROM public.businesses WHERE id=biz)=b AND (SELECT user_id FROM public.event_organizers WHERE id=org)=b AND (SELECT ownership_version FROM public.entities WHERE id=ent)=v+2);
@@ -91,5 +102,5 @@ BEGIN
  checks:=checks||jsonb_build_object('C25 owner-issued assignment ends',EXISTS(SELECT 1 FROM public.event_assignments WHERE id=owner_issued AND revoked_at IS NOT NULL) AND private.identity_decide(a,'checkin.undo','event',ev)='no_grant');
  checks:=checks||jsonb_build_object('C26 owner bindings end without removing independent event access',NOT EXISTS(SELECT 1 FROM public.entity_member_role_bindings WHERE member_id=ma AND state='active') AND private.identity_decide(a,'events.cancel','organizer',org)='no_grant');
  SELECT count(*) FILTER(WHERE value='true'::jsonb),coalesce(jsonb_object_agg(key,value) FILTER(WHERE value IS DISTINCT FROM 'true'::jsonb),'{}') INTO passed,failed FROM jsonb_each(checks);
- RAISE EXCEPTION 'M5_CORRECTION_ROLLBACK: % passed, % failed %',passed,(SELECT count(*) FROM jsonb_each(failed)),failed;
+ RAISE EXCEPTION 'M5_CORRECTION_ROLLBACK: % passed, % failed %; checks=%',passed,(SELECT count(*) FROM jsonb_each(failed)),failed,checks;
 END $probe$;
