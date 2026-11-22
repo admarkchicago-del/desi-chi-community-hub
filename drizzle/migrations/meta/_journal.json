@@ -239,6 +239,13 @@
       "when": 1795315746815,
       "tag": "0033_p5_suspended_invites_effective_access",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795380570149,
+      "tag": "0034_event_venues_public_read_scope",
+      "breakpoints": true
     }
   ]
 }
