@@ -5,7 +5,8 @@
 - [x] Prompt 5 backend: engine, manifest, templates/ceilings, invitations, actors, bootstrap, My access (0032). See docs/identity/evidence/m5-permission-engine-2026-11-21.md.
 - [x] Separate read-only M5 probe prepared on existing gated page; bootstrap omitted because it can write. Local tests 70/70, isolation 12/12, automatic build OK. See docs/identity/evidence/m5-read-only-probe-2026-11-22.md.
 - [x] Operator-reported hosted Opera M5 reads: My access PASS/flag off; fixed decision PASS/launch_disabled; bootstrap OMITTED. Earlier stale assurance 4/4 denied 42501 retains operator-only provenance. No independent agent capture or rerun.
-- [ ] Remaining hosted Prompt 5 verification: bootstrap can write; separate existing-actor snapshot cannot guarantee no subsequent write. Fresh staff/transfer, second actor/writer and bounded cleanup prerequisites remain open; no bridge retry, substitution/grants or fixtures.
+- [x] One-shot bootstrap control prepared: private authoritative baseline one profile actor; mocks 50/50, isolation 12/12, automatic build OK. Bridge unavailable; no hosted bootstrap invoked by agent.
+- [ ] One authorized hosted bootstrap: operator click/result and authoritative post-call read-back pending. Do not repeat or invoke through bridge as well. Fresh staff/transfer, second actor/writer and bounded cleanup prerequisites remain open.
 - [ ] Real-data backfill proof on a snapshot before promotion.
 - [ ] Item 5 provider freshness boundary — unresolved, owner decision required.
 

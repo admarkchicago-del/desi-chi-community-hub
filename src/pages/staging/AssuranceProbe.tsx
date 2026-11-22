@@ -1,14 +1,34 @@
 // STAGING-ONLY page. Strip from any portable patch.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { runAssuranceProbe, type CaseResult } from "@/lib/staging/assuranceProbe";
 import { runM5ReadProbe, type M5ReadOutput } from "@/lib/staging/m5ReadProbe";
+import { bootstrapAttemptAvailable, runBootstrapOnce, type BootstrapOutcome } from "@/lib/staging/m5BootstrapProbe";
 
 export default function AssuranceProbe() {
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<{ fresh: boolean | null; results: CaseResult[] } | { blocked: string } | null>(null);
   const [m5, setM5] = useState<M5ReadOutput | null>(null);
+  const [bootstrap, setBootstrap] = useState<BootstrapOutcome | null>(null);
+  const [attemptAvailable, setAttemptAvailable] = useState(() => {
+    try { return bootstrapAttemptAvailable(window.localStorage); } catch { return false; }
+  });
+  const bootstrapBusy = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const runBootstrap = async () => {
+    if (busy || bootstrapBusy.current || !attemptAvailable) return;
+    bootstrapBusy.current = true;
+    setAttemptAvailable(false);
+    setBusy(true);
+    try {
+      const result = await runBootstrapOnce(supabase as never, window.localStorage, navigator.locks, undefined, () => mounted.current);
+      if (mounted.current) setBootstrap(result);
+    } catch {
+      if (mounted.current) setBootstrap({ status: "BLOCKED", label: "Browser storage unavailable; do not retry. Operator review required." });
+    } finally { if (mounted.current) setBusy(false); }
+  };
   const runM5 = async () => {
     if (busy) return;
     setBusy(true);
@@ -49,6 +69,13 @@ export default function AssuranceProbe() {
             {r.status} — {r.label}{r.code ? ` (${r.code})` : ""}
           </li>)}
         </ul>}
+      </section>
+      <section className="space-y-3 border-t pt-6">
+        <h2 className="text-xl font-semibold text-foreground">Authorized bootstrap attempt</h2>
+        <Button onClick={runBootstrap} disabled={busy || !attemptAvailable}>Run authorized bootstrap once</Button>
+        {bootstrap ? <p role="status" className={bootstrap.status === "PASS" ? "text-foreground" : "text-destructive"}>
+          {bootstrap.status} — {bootstrap.label}
+        </p> : !attemptAvailable && <p className="text-muted-foreground">Attempt closed or unavailable; do not retry. Operator review required.</p>}
       </section>
     </main>
   );

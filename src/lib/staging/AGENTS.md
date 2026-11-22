@@ -1,3 +1,4 @@
 # Temporary probes
 - Staging-only probes stay gated to the exact staging backend/origin and disposable user, use fixed calls only, and are never promoted; this prevents arbitrary operations reaching shared environments.
 - M5 read checks call only My access and a fixed decision, never bootstrap because it can create a profile actor; this preserves write-free verification.
+- Separately authorized bootstrap uses a persistent one-attempt latch and cross-tab browser lock before dispatch; unknown outcomes stay closed because retries could exceed the authorized call budget.

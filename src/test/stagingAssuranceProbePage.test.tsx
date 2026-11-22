@@ -8,7 +8,7 @@ vi.mock("@/lib/staging/environment", () => ({ isStagingCopy: () => true, configu
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   auth: { getUser: mocks.getUser }, rpc: mocks.rpc, functions: { invoke: mocks.invoke },
 } }));
-afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); });
 
 describe("retained staging assurance page (mock only)", () => {
   it("does not make automatic auth, RPC or function calls on mount", () => {
@@ -44,6 +44,21 @@ describe("retained staging assurance page (mock only)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run M5 read-only checks" }));
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(2));
     expect(mocks.rpc.mock.calls).toEqual([["identity_my_access_v1"], ["identity_decision_v1", M5_DECISION_ARGS]]);
+    expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+  it("dispatches bootstrap only on its separate one-shot click and blocks after remount", async () => {
+    vi.stubGlobal("location", { origin: M5_PREVIEW_ORIGIN });
+    vi.stubGlobal("navigator", { locks: { request: async (_name: string, fn: () => Promise<unknown>) => fn() } });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "4d9375f8-35de-45cd-acc0-137868397de4" } } });
+    mocks.rpc.mockResolvedValue({ data: { professional_enabled: false, user: { display_name: "Member", has_profile: true }, workspaces: [{ kind: "personal" }], actors: [{ kind: "profile", actor_id: M5_DECISION_ARGS._scope_id }], assignments: [] }, error: null });
+    const view = render(<AssuranceProbe />);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    const button = screen.getByRole("button", { name: "Run authorized bootstrap once" });
+    fireEvent.click(button); fireEvent.click(button);
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(1));
+    expect(mocks.rpc.mock.calls).toEqual([["identity_bootstrap_v1"]]);
+    view.unmount(); render(<AssuranceProbe />);
+    expect((screen.getByRole("button", { name: "Run authorized bootstrap once" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.invoke).not.toHaveBeenCalled();
   });
 });
