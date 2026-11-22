@@ -112,3 +112,12 @@ Migrations 0031 (governed staff transfer, ownership version, invitation shape, i
 - BLOCKED/UNVERIFIED: hosted two-writer race (local only); hosted signed-in API success paths; entitlement adapter; real invitation delivery; real-data rehearsal (release blocker).
 - Item 5 UNRESOLVED/UNACCEPTED (provider-direct endpoints follow native provider rules, not the custom ten-minute window).
 - NOT PROMOTABLE; Prompt 6/7 adapters and any UI not started.
+
+## Prompt 5 bounded correction (2026-11-22; supersedes the earlier My access description only)
+Applied user-supplied additive 0033: suspended membership blocks both facet and event invitation acceptance; My access reports recorded state separately from effective capability decisions. Transfer functions/Prompt 3 guards unchanged. Professional activation remains persistently OFF. Item 5 remains UNRESOLVED/UNACCEPTED.
+- HOSTED rollback-only DB fixtures: correction C01–C29 **29/29**, Prompt 5 H01–H21 **21/21** (H11 updated for truthful partial effectiveness), original Prompt 4 closeout **14/14** and registry **146/146**. Exact success markers are deliberate P0001 rollback errors, not committed business operations.
+- LOCAL PGlite: new correction **31/31** (29 rules + pre-fix reproduction + residue); final focused suite **21 files / 243 tests**. Mock/SQL fixtures are not hosted signed-in/provider evidence. No local Auth seed was sent to Cloud.
+- Catalog function-body and applied migration hashes match; all three private helpers remain browser-inaccessible. Complete 20-item residue inventory before/after the final hosted correction run matches; nonsensitive Auth counts match (retained 1 user / 0 sessions / 0 factors). Preflight/self-test and automatic build OK.
+- Evidence: evidence/m5-correction-2026-11-22.md.
+- Still BLOCKED/UNVERIFIED: hosted genuine signed-in success/second writer, entitlement adapter, real-data rehearsal; delivery remains intentionally disabled. Prior LOCAL two-session proof remains local, not re-run or promoted here. No Prompt 6, publication, deployment, source/live access or provider/Auth mutations.
+- Bounded correction verified; overall Prompt 5 remains NOT PROMOTABLE.
