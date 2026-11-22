@@ -30,7 +30,7 @@ Unexpected response, flag ON, another identity or error stops the run; there is 
 - Automatic preview build log **build OK at 2026-11-22T03:59:40Z** after application/test edits; no manual build/typecheck. Hosted build status at this point still describes the older committed SHA/run (03:36:15Z), not these uncommitted edits. One diagnostics invocation without its required run ID returned CLI usage error; not a compiler failure or evidence of a new hosted build.
 - Whitespace check PASS. No bridge retry or previous hosted harness replay.
 
-**Genuine signed-in M5 operator results are still PENDING.** All automated evidence above is local. Existing reported assurance results are explicitly operator-reported only.
+At preparation time genuine signed-in M5 operator results were pending. The 04:01 UTC report below resolves only the two scoped operator-reported reads; all automated evidence above remains local and earlier assurance provenance remains operator-reported only.
 
 Expected copyable M5 lines after a successful operator run:
 ```text
@@ -41,6 +41,22 @@ PASS — Fixed professional decision: denied with launch_disabled.
 If a blocked/FAIL label appears, copy only that sanitized label and stop; do not share account screenshots, credentials or request headers.
 
 ## Preservation and readiness
-No backend/fixture/role/Auth/provider mutation or delivery occurred; no cleanup writes are needed. No fresh database residue/count verification is claimed because this task performs no hosted database reads. Professional activation has not been toggled; its last verified state is OFF, with current caller read-back pending. No source/live access, publication, deployment, professional screens or Prompt 6.
+No backend/fixture/role/Auth/provider mutation or delivery occurred; no cleanup writes are needed. No fresh database residue/count verification is claimed because the agent performs no hosted database reads. Professional activation has not been toggled; the operator-reported caller read below reports OFF, without independent agent capture. No source/live access, publication, deployment, professional screens or Prompt 6.
 
-Remaining dependencies: operator M5 read results; bootstrap separately authorized outside read-only scope; genuine fresh exact-action staff/transfer paths with legitimate second actor and bounded cleanup; hosted two-writer proof; entitlement adapter; real-data rehearsal. Item 5 remains unresolved/unaccepted. Recommended next scope is only the two user-triggered reads; do not enable professional workflows, grant roles or promote. Accept scoped read evidence only on both exact PASS labels; stop on unexpected outcomes. Rollback removes only this M5 frontend addition while retaining original assurance checks and all security guards. **Safe to run the bounded reads; M5 remains NOT PROMOTABLE.**
+Remaining dependencies: bootstrap separately authorized outside read-only scope; genuine fresh exact-action staff/transfer paths with legitimate second actor and bounded cleanup; hosted two-writer proof; entitlement adapter; real-data rehearsal. Item 5 remains unresolved/unaccepted. The two user-triggered read results are now operator-reported below; no rerun is requested. Do not enable professional workflows, grant roles or promote. Stop on unexpected outcomes in any separately authorized next work. Rollback removes only this M5 frontend addition while retaining original assurance checks and all security guards. **Scoped read acceptance is operator-reported; M5 remains NOT PROMOTABLE.**
+
+## Operator-reported hosted Opera M5 results — 04:01 UTC
+Documentation baseline: `e6c5c61283cffc48b31b6e5e2f0bc382a69e0bad`. Operator reports these exact staging-probe results:
+```text
+OMITTED — Bootstrap can create a profile actor; not called.
+PASS — My access: valid caller-scoped response; professional access off.
+PASS — Fixed professional decision: denied with launch_disabled.
+```
+Classification: **operator-reported hosted Opera results only**, not independently captured HTTP/provider/session/identity evidence. Two scoped reads reported PASS; bootstrap was not executed and is not a passed test. No raw envelopes, identifiers, counts, tokens or MFA codes were supplied or recorded. Do not infer populated authority coverage, freshness, positive professional permissions, transfer, or invitation acceptance. Preserve the 03:57 UTC assurance report separately: recent verification **no**, four expected denied **42501** checks PASS, operator-reported only. The prior bridge remains unavailable; it was not retried.
+
+### Bootstrap assessment and next outstanding verification (source review only)
+In current 0032 code, `private.actor_ensure_profile` first SELECTs the caller's actor; if absent and a profile exists, it INSERTs a profile actor (lines 124–132). An existing actor visible in a separate read would show that the insertion branch is unnecessary at that snapshot. It does **not guarantee** the actor remains present when bootstrap executes: no same-transaction lock/atomic no-write contract binds the external check to the later call. The bootstrap RPC is not STABLE and still has the insertion path. `ON CONFLICT DO NOTHING` prevents duplication, not all writes. Therefore an existing-actor check alone is insufficient to authorize bootstrap under the present strict no-write requirement; bootstrap remains omitted.
+
+Next outstanding personal verification is genuine bootstrap acceptance, but only after separate authorization for its possible caller-actor write with bounded preservation/cleanup, or separately authorized implementation of an actual read-only personal projection/transactional write prohibition. Neither is authorized or executed here. Do not use a read-only actor check as a bypass. Governed staff/transfer positives remain separately blocked by fresh exact-action assurance, distinct legitimate actor, supported fixtures and bounded cleanup; professional-positive paths remain incompatible with OFF. No next phase or production readiness is accepted.
+
+This closeout changes staging documentation only. No test/build/probe reruns, app/schema changes, hosted queries, backend/Auth/role/flag/provider mutations, delivery, publication or deployment. Earlier 70/70 tests and build evidence are historical, not rerun results. No artifacts requiring backend cleanup were created.

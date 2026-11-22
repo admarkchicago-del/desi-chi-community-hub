@@ -4,7 +4,8 @@
 - [x] Governed multi-facet transfer RPC (0031); two-session race proven on LOCAL disposable PG only — hosted two-writer proof still blocked.
 - [x] Prompt 5 backend: engine, manifest, templates/ceilings, invitations, actors, bootstrap, My access (0032). See docs/identity/evidence/m5-permission-engine-2026-11-21.md.
 - [x] Separate read-only M5 probe prepared on existing gated page; bootstrap omitted because it can write. Local tests 70/70, isolation 12/12, automatic build OK. See docs/identity/evidence/m5-read-only-probe-2026-11-22.md.
-- [ ] Hosted signed-in Prompt 5 verification: bridge unavailable; operator-reported stale assurance 4/4 denied. Genuine M5 operator read results pending via Run M5 read-only checks; no bridge retry, substitution/grants or fixtures. Second actor/writer and bounded cleanup prerequisites remain open.
+- [x] Operator-reported hosted Opera M5 reads: My access PASS/flag off; fixed decision PASS/launch_disabled; bootstrap OMITTED. Earlier stale assurance 4/4 denied 42501 retains operator-only provenance. No independent agent capture or rerun.
+- [ ] Remaining hosted Prompt 5 verification: bootstrap can write; separate existing-actor snapshot cannot guarantee no subsequent write. Fresh staff/transfer, second actor/writer and bounded cleanup prerequisites remain open; no bridge retry, substitution/grants or fixtures.
 - [ ] Real-data backfill proof on a snapshot before promotion.
 - [ ] Item 5 provider freshness boundary — unresolved, owner decision required.
 
