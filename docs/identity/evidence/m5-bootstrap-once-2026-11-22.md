@@ -28,3 +28,12 @@ Earlier assurance (03:57 UTC) and M5 reads (04:01 UTC) retain operator-reported 
 Local mock tests: **5 files / 50 PASS** (stagingM5BootstrapProbe 16, stagingM5ReadProbe 21, stagingAssuranceProbe 5, stagingAssuranceProbePage 4, stagingTransportGuard 4). Covers one argument-free dispatch, simultaneous clicks, reload/remount closure, unavailable storage/lock, wrong origin/account, deferred identity/unmount, unknown network result, replacement identity and strict response semantics. No hosted bootstrap in tests. Isolation self-tests **12/12**, final staging preflight/whitespace PASS. Automatic build log **build OK 2026-11-22T04:07:24Z** after final application/test changes; no manual build/typecheck.
 
 Never send local fixture Auth writes or bootstrap mocks to hosted database. Safe next action is only the already authorized button once, then authoritative read-only follow-up. Staff/transfer and second actor/writer/cleanup, entitlement and real-data acceptance remain open. No production readiness or activation authorization. Rollback removes the temporary bootstrap UI/helper only and never resets the attempt latch or deletes the permitted actor.
+## Hosted outcome and authoritative read-back — 2026-11-22 21:04 UTC
+**Operator-reported (Opera, not agent-captured):** "PASS — Bootstrap: caller-scoped personal response; professional access off. Actor creation indeterminate pending authoritative read-back. Attempt closed." The agent did not invoke bootstrap and will never invoke it again; latch not reset.
+
+**Database-observed (agent, after staging preflight OK for aixgvkpakcwjudcrofxb; single read-only SELECT, no identifiers returned):**
+- Designated profile actors: **1** (before 1); exclusive profile arc **true**.
+- That actor's `created_at` precedes the preparation commit `876cde8` (2026-11-22T04:07:45Z): **true**.
+- Actors total 2, entity actors 0, entities 0, profiles 2, user_roles 0; launch flags enabled 0; `professional_workspaces` **false**. Auth users 2, MFA factors 1 (nonsensitive counts only).
+
+**Determination: PRESERVED (not created).** Count unchanged and the only designated actor row predates the bootstrap preparation; actors are immutable, so a delete/recreate would carry a later default timestamp. Caveat: the pre-call baseline retained no row identity, so "same row" rests on the timestamp, not an ID comparison. Bootstrap item: hosted personal path PASS (operator response + database read-back); professional bootstrap positives remain unverified because the flag is OFF.
