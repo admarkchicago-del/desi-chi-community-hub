@@ -1,4 +1,6 @@
 - [x] Prompt 5 bounded correction 0033: hosted 29/29 + 21/21 + 14/14 + 146/146; focused 243/243; full final-run residue and safe Auth counts unchanged. See docs/identity/evidence/m5-correction-2026-11-22.md. Professional off; Item 5 open.
+- [x] P5 isolated two-account preparation: draft created, platform reports ready/own test DB; main preflight 12/12 and hosted professional false. Handoff: docs/identity/p5-isolated-environment-handoff.md.
+- [ ] Verify draft Auth/endpoints/schema/empty residue in its own chat, then enroll two genuine synthetic accounts and prepare exact scoped setup/cleanup. Blocked in main chat by draft-only access; no accounts/fixtures/test activation yet.
 # Prompt 4 staging (V3 M1+M2) — 2026-11-21
 - [x] Verify profile/ownership references; correct transfer/revocation rules; apply additive 0027 registry + owner sync; synthetic rollback harness 146/146. See docs/identity/evidence/m4-entity-registry-2026-11-21.md.
 - [x] Governed multi-facet transfer RPC (0031); two-session race proven on LOCAL disposable PG only — hosted two-writer proof still blocked.
@@ -6,7 +8,7 @@
 - [x] Separate read-only M5 probe prepared on existing gated page; bootstrap omitted because it can write. Local tests 70/70, isolation 12/12, automatic build OK. See docs/identity/evidence/m5-read-only-probe-2026-11-22.md.
 - [x] Operator-reported hosted Opera M5 reads: My access PASS/flag off; fixed decision PASS/launch_disabled; bootstrap OMITTED. Earlier stale assurance 4/4 denied 42501 retains operator-only provenance. No independent agent capture or rerun.
 - [x] One-shot bootstrap control prepared: private authoritative baseline one profile actor; mocks 50/50, isolation 12/12, automatic build OK. Bridge unavailable; no hosted bootstrap invoked by agent.
-- [ ] One authorized hosted bootstrap: operator click/result and authoritative post-call read-back pending. Do not repeat or invoke through bridge as well. Fresh staff/transfer, second actor/writer and bounded cleanup prerequisites remain open.
+- [x] One authorized hosted bootstrap closed: operator PASS + authoritative read-back, actor preserved; never repeat. Fresh staff/transfer, second actor/writer and bounded cleanup prerequisites remain open.
 - [ ] Real-data backfill proof on a snapshot before promotion.
 - [ ] Item 5 provider freshness boundary — unresolved, owner decision required.
 
