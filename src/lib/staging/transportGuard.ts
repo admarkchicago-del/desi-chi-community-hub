@@ -34,6 +34,7 @@ if (typeof window !== "undefined") {
   };
   const origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
+    url = firstPartyDraftUrl(String(url), location.host, location.origin);
     const reason = blockedTargetReason(String(url), location.href);
     if (reason) throw new TypeError(`[staging] ${reason}`);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -41,11 +42,15 @@ if (typeof window !== "undefined") {
   } as typeof XMLHttpRequest.prototype.open;
   if (navigator.sendBeacon) {
     const origBeacon = navigator.sendBeacon.bind(navigator);
-    navigator.sendBeacon = (url: string | URL, data?: BodyInit | null) => (blockedTargetReason(String(url), location.href) ? false : origBeacon(url, data));
+    navigator.sendBeacon = (url: string | URL, data?: BodyInit | null) => (url = firstPartyDraftUrl(String(url), location.host, location.origin), blockedTargetReason(String(url), location.href) ? false : origBeacon(url, data));
   }
   const OrigWS = window.WebSocket;
   window.WebSocket = class extends OrigWS {
     constructor(url: string | URL, protocols?: string | string[]) {
+      // Realtime uses wss://<draft host>/_port_8001; map it to the first-party preview path too.
+      const asHttp = String(url).replace(/^ws/, "http");
+      const mapped = firstPartyDraftUrl(asHttp, location.host, location.origin);
+      if (mapped !== asHttp) url = mapped.replace(/^http/, "ws");
       const reason = blockedTargetReason(String(url).replace(/^ws/, "http"), location.href);
       if (reason) throw new TypeError(`[staging] ${reason}`);
       super(url, protocols);
