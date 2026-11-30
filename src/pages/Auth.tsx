@@ -139,12 +139,15 @@ const Auth = () => {
     const email = window.document.querySelector<HTMLInputElement>('input[name="email"]')?.value.trim();
     if (!email || !z.string().email().safeParse(email).success) { setNotice("Enter a valid email address first."); return; }
     setEmailBusy(true); setCooldown(Date.now()+60000);
+    resetAuthTransport();
+    let origin: string;
+    try { origin = callbackOrigin(window.location.origin); }
+    catch { setNotice(neutralEmailResponse + (isStagingCopy() ? " (staging ref: 0/untrusted_callback_origin; transport: none@other)" : "")); setEmailBusy(false); return; }
     try {
-      const origin=callbackOrigin(window.location.origin);
       if (kind==="recovery") await requestRecoveryEmail(email,origin+"/reset-password");
-      else await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:origin}});
+      else { const { error } = await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:origin}}); if (error) { setNotice(neutralEmailResponse + stagingRef(error)); return; } }
       setNotice(kind==="recovery" ? `${neutralEmailResponse} Open only the newest recovery email, in this same browser.` : neutralEmailResponse);
-    } catch { setNotice(neutralEmailResponse); }
+    } catch (err) { setNotice(neutralEmailResponse + stagingRef(err)); }
     finally {setEmailBusy(false);}
   }
 
