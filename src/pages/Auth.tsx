@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { requestRecoveryEmail } from "@/lib/account/recoveryClient";
 import { lovable } from "@/integrations/lovable/index";
 import { beginExplicitSignIn, useAuth } from "@/hooks/useAuth";
-import { isStagingCopy } from "@/lib/staging/environment";
+import { isStagingCopy, STAGING_BACKEND_ORIGIN } from "@/lib/staging/environment";
+import { classifyTarget, firstPartyDraftUrl, lastAuthTransport, resetAuthTransport } from "@/lib/staging/transportDiag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,6 +71,7 @@ const Auth = () => {
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setLoading(true);
+    resetAuthTransport();
     try {
     beginExplicitSignIn();
     const { error } = await supabase.auth.signInWithPassword({
@@ -78,7 +80,7 @@ const Auth = () => {
     });
     if (error) { toast.error("Unable to sign in. Check your credentials or account access." + stagingRef(error)); return; }
     // Navigation belongs to the verified AuthProvider identity effect, not a raw sign-in response.
-    } catch { toast.error("Unable to sign in. Check your credentials or account access."); }
+    } catch (err) { toast.error("Unable to sign in. Check your credentials or account access." + stagingRef(err)); }
     finally { setLoading(false); }
   };
 
@@ -86,10 +88,23 @@ const Auth = () => {
   const stagingRef = (e: unknown): string => {
     if (!isStagingCopy()) return "";
     const o = (e ?? {}) as { status?: unknown; code?: unknown; name?: unknown };
-    const code = typeof o.code === "string" && /^[a-z0-9_]{1,48}$/.test(o.code) ? o.code : (o.name === "TypeError" ? "network_blocked" : "unknown");
+    const code = typeof o.code === "string" && /^[a-z0-9_]{1,48}$/.test(o.code) ? o.code : (o.name === "TypeError" ? "network_blocked" : o.name === "AuthRetryableFetchError" ? "network_failed" : "unknown");
     const status = typeof o.status === "number" ? o.status : 0;
-    return ` (staging ref: ${status}/${code})`;
+    const t = lastAuthTransport();
+    return ` (staging ref: ${status}/${code}; transport: ${t.stage}@${t.target})`;
   };
+
+  // STAGING-ONLY: which backend this build's sign-in calls resolve to, and whether this address passes the callback check.
+  const stagingTarget = (() => {
+    if (!isStagingCopy()) return null;
+    const base = String(import.meta.env.VITE_SUPABASE_URL ?? "");
+    const resolved = firstPartyDraftUrl(base.replace(/\/$/, "") + "/auth/v1/", window.location.host, window.location.origin);
+    const target = classifyTarget(resolved, window.location.origin);
+    let callback = "pass";
+    try { callbackOrigin(window.location.origin); } catch { callback = "fail"; }
+    const label = target === "first_party" || target === "draft_direct" ? `isolated draft (${target})` : target === "staging" || base.startsWith(STAGING_BACKEND_ORIGIN) ? "existing staging" : "other";
+    return `Staging check: backend ${label}; callback ${callback}`;
+  })();
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -99,12 +114,16 @@ const Auth = () => {
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setLoading(true);
+    resetAuthTransport();
+    let redirectTo: string;
+    try { redirectTo = callbackOrigin(window.location.origin); }
+    catch { setNotice(neutralEmailResponse + (isStagingCopy() ? " (staging ref: 0/untrusted_callback_origin; transport: none@other)" : "")); setLoading(false); return; }
     try {
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: {
-        emailRedirectTo: callbackOrigin(window.location.origin),
+        emailRedirectTo: redirectTo,
         data: { display_name: parsed.data.displayName },
       },
     });
@@ -180,6 +199,7 @@ const Auth = () => {
               </form>
             </TabsContent>
           </Tabs>
+          {stagingTarget && <p className="text-xs text-muted-foreground mt-3" data-testid="staging-auth-target">{stagingTarget}</p>}
           <p role="status" className="text-sm mt-3">{notice || (params.has("error") ? "Sign-in was cancelled or the link expired." : "")}</p>
 
           <div className="relative my-6">

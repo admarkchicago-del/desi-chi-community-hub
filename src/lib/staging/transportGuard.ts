@@ -1,15 +1,9 @@
 // STAGING-ONLY transport guard. Imported first in main.tsx so it runs before any
 // client, analytics or provider code. Strip from any portable patch.
-import { blockedTargetReason, configuredBackendError, stagingCsp, DRAFT_BACKEND_ORIGIN, DRAFT_BACKEND_PATH } from "./environment";
+import { blockedTargetReason, configuredBackendError, stagingCsp } from "./environment";
+import { classifyTarget, firstPartyDraftUrl, isAuthEndpoint, recordAuthTransport } from "./transportDiag";
 
-// The hosted draft preview (id-preview-1) reaches the draft backend through its own first-party
-// /_port_8001 path; calling the lovableproject.com host cross-site needs third-party cookies that
-// browsers such as Opera block. Rewrite only that exact prefix, only on the exact draft preview host.
-const DRAFT_PREVIEW_HOST = "id-preview-1--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app";
-export function firstPartyDraftUrl(url: string, pageHost: string, pageOrigin: string): string {
-  const prefix = DRAFT_BACKEND_ORIGIN + DRAFT_BACKEND_PATH + "/";
-  return pageHost === DRAFT_PREVIEW_HOST && url.startsWith(prefix) ? pageOrigin + DRAFT_BACKEND_PATH + "/" + url.slice(prefix.length) : url;
-}
+export { firstPartyDraftUrl } from "./transportDiag";
 
 const configError = configuredBackendError();
 if (configError) {
@@ -28,9 +22,17 @@ if (typeof window !== "undefined") {
     const url = firstPartyDraftUrl(raw, location.host, location.origin);
     if (url !== raw) input = input instanceof Request ? new Request(url, input) : url;
     const reason = blockedTargetReason(url, location.href);
-    if (reason) return Promise.reject(new TypeError(`[staging] ${reason}`));
+    const auth = isAuthEndpoint(url);
+    const target = classifyTarget(url, location.origin);
+    if (reason) { if (auth) recordAuthTransport("guard_blocked", target); return Promise.reject(new TypeError(`[staging] ${reason}`)); }
+    if (auth) recordAuthTransport("dispatched", target);
     // Cross-origin redirects must not escape the allowlist.
-    return origFetch(input, { ...init, redirect: "error" });
+    const pending = origFetch(input, { ...init, redirect: "error" });
+    if (!auth) return pending;
+    return pending.then(
+      (r) => { recordAuthTransport(r.type === "opaqueredirect" ? "fetch_rejected" : `http_${r.status}`, target); return r; },
+      (e) => { recordAuthTransport("fetch_rejected", target); throw e; },
+    );
   };
   const origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
