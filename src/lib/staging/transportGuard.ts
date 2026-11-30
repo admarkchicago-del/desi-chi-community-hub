@@ -1,11 +1,12 @@
 // STAGING-ONLY transport guard. Imported first in main.tsx so it runs before any
 // client, analytics or provider code. Strip from any portable patch.
-import { blockedTargetReason, configuredBackendError, stagingCsp } from "./environment";
+import { blockedTargetReason, configuredBackendError, resolveBackend, stagingCsp } from "./environment";
 import { classifyTarget, firstPartyDraftUrl, isAuthEndpoint, recordAuthTransport } from "./transportDiag";
 
 export { firstPartyDraftUrl } from "./transportDiag";
 
-const configError = configuredBackendError();
+const effective = resolveBackend();
+const configError = configuredBackendError(effective.url, effective.ref, typeof location !== "undefined" ? location.host : "", effective.key);
 if (configError) {
   document.documentElement.innerHTML = `<body style="font-family:sans-serif;padding:2rem"><h1>Staging preflight failed</h1><p>${configError}. Networking disabled.</p></body>`;
   throw new Error(`[staging] ${configError}`);

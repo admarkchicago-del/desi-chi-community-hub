@@ -2,9 +2,11 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+// STAGING-ONLY hunk: the draft preview host always uses its own isolated backend; portable code reads import.meta.env.
+import { resolveBackend } from '@/lib/staging/environment';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_URL = resolveBackend().url;
+const SUPABASE_PUBLISHABLE_KEY = resolveBackend().key;
 
 
 function isNewSupabaseApiKey(value: string): boolean {

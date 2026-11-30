@@ -1,3 +1,4 @@
+import { resolveBackend } from "@/lib/staging/environment"; // STAGING-ONLY hunk: portable code reads import.meta.env directly
 /**
  * Background sync for buffered search analytics events.
  *
@@ -239,7 +240,7 @@ const beaconFlush = () => {
   const check = searchEventsEnvelopeSchema.safeParse(envelope);
   if (!check.success) return;
 
-  const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${FUNCTION_PATH}`;
+  const url = `${resolveBackend().url}/functions/v1/${FUNCTION_PATH}`;
   const payload = JSON.stringify(check.data);
   try {
     const blob = new Blob([payload], { type: "application/json" });

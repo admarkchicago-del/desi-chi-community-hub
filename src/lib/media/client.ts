@@ -1,10 +1,11 @@
+import { resolveBackend } from "@/lib/staging/environment"; // STAGING-ONLY hunk: portable code reads import.meta.env directly
 import {supabase} from '@/integrations/supabase/client';
 import type {Choice,MediaModule,MediaRole,Variant} from './policy';
 import {finishMediaProcessing} from './processingRequest';
 export type MediaUpload = {id:string;version:number;reference:string;preview:string; width:number;height:number;analysis?:Record<string,unknown>};
 export function assetReference(id:string){return `media-asset:${id}`;}
 export function assetId(reference?:string|null){return reference?.match(/^media-asset:([0-9a-f-]{36})$/i)?.[1]??null;}
-export function deliveryUrl(id:string,variant:Variant){return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/media-delivery?asset=${encodeURIComponent(id)}&variant=${variant}`;}
+export function deliveryUrl(id:string,variant:Variant){return `${resolveBackend().url}/functions/v1/media-delivery?asset=${encodeURIComponent(id)}&variant=${variant}`;}
 async function action(body:Record<string,unknown>){const {data,error}=await supabase.functions.invoke('media-director',{body});if(error){let message=error.message;try {const result=await error.context?.json();message=result?.error||message;}catch{/* Preserve the safe transport message. */}throw new Error(message);}if(data?.error)throw new Error(data.error);return data;}
 export async function uploadMedia(file:File,module:MediaModule,role:MediaRole,onProgress:(n:number)=>void):Promise<MediaUpload>{
   if(!['image/png','image/jpeg'].includes(file.type)||file.size===0||file.size>8*1024*1024)throw new Error('Choose PNG or JPEG, up to 8 MB.');

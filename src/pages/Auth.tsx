@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { requestRecoveryEmail } from "@/lib/account/recoveryClient";
 import { lovable } from "@/integrations/lovable/index";
 import { beginExplicitSignIn, useAuth } from "@/hooks/useAuth";
-import { isStagingCopy, STAGING_BACKEND_ORIGIN } from "@/lib/staging/environment";
+import { isStagingCopy, resolveBackend, STAGING_BACKEND_ORIGIN } from "@/lib/staging/environment";
 import { classifyTarget, firstPartyDraftUrl, lastAuthTransport, resetAuthTransport } from "@/lib/staging/transportDiag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,7 +97,7 @@ const Auth = () => {
   // STAGING-ONLY: which backend this build's sign-in calls resolve to, and whether this address passes the callback check.
   const stagingTarget = (() => {
     if (!isStagingCopy()) return null;
-    const base = String(import.meta.env.VITE_SUPABASE_URL ?? "");
+    const base = String(resolveBackend().url ?? "");
     const resolved = firstPartyDraftUrl(base.replace(/\/$/, "") + "/auth/v1/", window.location.host, window.location.origin);
     const target = classifyTarget(resolved, window.location.origin);
     let callback = "pass";

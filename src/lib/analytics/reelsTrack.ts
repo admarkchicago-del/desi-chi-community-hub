@@ -1,3 +1,4 @@
+import { resolveBackend } from "@/lib/staging/environment"; // STAGING-ONLY hunk: portable code reads import.meta.env directly
 /**
  * Reels analytics transport (R5).
  *
@@ -91,12 +92,12 @@ const unloadFlush = () => {
   const batch = queue.slice(0, BATCH_SIZE);
   queue = [];
   try {
-    void fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/reels_track_events`, {
+    void fetch(`${resolveBackend().url}/rest/v1/rpc/reels_track_events`, {
       method: "POST",
       keepalive: true,
       headers: {
         "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        apikey: resolveBackend().key,
       },
       body: JSON.stringify({
         _events: batch,

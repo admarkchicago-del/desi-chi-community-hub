@@ -1,3 +1,4 @@
+import { resolveBackend } from "@/lib/staging/environment"; // STAGING-ONLY hunk: portable code reads import.meta.env directly
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { sessionIdFromAccessToken } from "./authSafety";
 
@@ -29,9 +30,9 @@ const recoveryStorage = {
 
 export function recoveryAuth() {
   if (!client) {
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+    const key = resolveBackend().key as string;
     const opaque = key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
-    client = createClient(import.meta.env.VITE_SUPABASE_URL as string, key, {
+    client = createClient(resolveBackend().url as string, key, {
       global: { fetch: (input, init) => {
         const headers = new Headers(init?.headers);
         if (opaque && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");

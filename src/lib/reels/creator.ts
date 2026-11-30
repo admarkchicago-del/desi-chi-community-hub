@@ -1,3 +1,4 @@
+import { resolveBackend } from "@/lib/staging/environment"; // STAGING-ONLY hunk: portable code reads import.meta.env directly
 /**
  * DesiHerald Reels — creator workspace contract (R3).
  *
@@ -309,7 +310,7 @@ export async function uploadReelFile(args: {
   const token = sessionData.session?.access_token;
   if (!token) throw new Error("Your session expired. Sign in again to upload.");
 
-  const base = import.meta.env.VITE_SUPABASE_URL as string;
+  const base = resolveBackend().url as string;
   const url = `${base}/storage/v1/object/reels/${args.path.split("/").map(encodeURIComponent).join("/")}`;
 
   await new Promise<void>((resolve, reject) => {

@@ -1,3 +1,4 @@
+import { isDraftSurface, resolveBackend } from "@/lib/staging/environment"; // STAGING-ONLY hunk
 /** One shared same-origin destination resolver; credentials never belong in return URLs. */
 export function safeReturnPath(value: string | null | undefined, fallback = "/dashboard"): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u0020%]/.test(value)) return fallback;
@@ -11,8 +12,9 @@ export function safeReturnPath(value: string | null | undefined, fallback = "/da
 
 export function callbackOrigin(origin: string): string {
   const u = new URL(origin);
-  const staging = import.meta.env.VITE_SUPABASE_PROJECT_ID === "aixgvkpakcwjudcrofxb";
-  const allowed = staging
+  // STAGING-ONLY hunk: on the draft's exact preview hosts only that host may receive callbacks.
+  const staging = resolveBackend().ref === "aixgvkpakcwjudcrofxb";
+  const allowed = isDraftSurface(window.location.host) ? [window.location.origin] : staging
     ? ["http://localhost:8080", "https://id-preview--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app"]
     : [window.location.origin];
   if (u.origin !== origin || u.username || u.password || !allowed.includes(origin)) throw new Error("Untrusted authentication callback origin");
