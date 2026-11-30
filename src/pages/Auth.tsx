@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { requestRecoveryEmail } from "@/lib/account/recoveryClient";
 import { lovable } from "@/integrations/lovable/index";
 import { beginExplicitSignIn, useAuth } from "@/hooks/useAuth";
+import { isStagingCopy } from "@/lib/staging/environment";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -121,7 +122,7 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     // STAGING-ONLY: preserve implementation without enabling external provider egress.
-    if (import.meta.env.VITE_SUPABASE_PROJECT_ID === "aixgvkpakcwjudcrofxb") { setNotice("Google sign-in is disabled in isolated staging."); return; }
+    if (isStagingCopy()) { setNotice("Google sign-in is disabled in isolated staging."); return; }
     setLoading(true);
     try {
       beginExplicitSignIn();
