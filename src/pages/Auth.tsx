@@ -76,10 +76,19 @@ const Auth = () => {
       email: parsed.data.email as string,
       password: parsed.data.password as string,
     });
-    if (error) { toast.error("Unable to sign in. Check your credentials or account access."); return; }
+    if (error) { toast.error("Unable to sign in. Check your credentials or account access." + stagingRef(error)); return; }
     // Navigation belongs to the verified AuthProvider identity effect, not a raw sign-in response.
     } catch { toast.error("Unable to sign in. Check your credentials or account access."); }
     finally { setLoading(false); }
+  };
+
+  // STAGING-ONLY: fixed-format status/code label so testers can report failures without secrets.
+  const stagingRef = (e: unknown): string => {
+    if (!isStagingCopy()) return "";
+    const o = (e ?? {}) as { status?: unknown; code?: unknown; name?: unknown };
+    const code = typeof o.code === "string" && /^[a-z0-9_]{1,48}$/.test(o.code) ? o.code : (o.name === "TypeError" ? "network_blocked" : "unknown");
+    const status = typeof o.status === "number" ? o.status : 0;
+    return ` (staging ref: ${status}/${code})`;
   };
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -99,10 +108,10 @@ const Auth = () => {
         data: { display_name: parsed.data.displayName },
       },
     });
-    if (error) setNotice(neutralEmailResponse);
+    if (error) setNotice(neutralEmailResponse + stagingRef(error));
     else if (data.session) setNotice("Account created. Your session is being verified.");
     else setNotice(neutralEmailResponse);
-    } catch { setNotice(neutralEmailResponse); }
+    } catch (err) { setNotice(neutralEmailResponse + stagingRef(err)); }
     finally { setLoading(false); }
   };
 

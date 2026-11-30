@@ -1,6 +1,15 @@
 // STAGING-ONLY transport guard. Imported first in main.tsx so it runs before any
 // client, analytics or provider code. Strip from any portable patch.
-import { blockedTargetReason, configuredBackendError, stagingCsp } from "./environment";
+import { blockedTargetReason, configuredBackendError, stagingCsp, DRAFT_BACKEND_ORIGIN, DRAFT_BACKEND_PATH } from "./environment";
+
+// The hosted draft preview (id-preview-1) reaches the draft backend through its own first-party
+// /_port_8001 path; calling the lovableproject.com host cross-site needs third-party cookies that
+// browsers such as Opera block. Rewrite only that exact prefix, only on the exact draft preview host.
+const DRAFT_PREVIEW_HOST = "id-preview-1--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app";
+export function firstPartyDraftUrl(url: string, pageHost: string, pageOrigin: string): string {
+  const prefix = DRAFT_BACKEND_ORIGIN + DRAFT_BACKEND_PATH + "/";
+  return pageHost === DRAFT_PREVIEW_HOST && url.startsWith(prefix) ? pageOrigin + DRAFT_BACKEND_PATH + "/" + url.slice(prefix.length) : url;
+}
 
 const configError = configuredBackendError();
 if (configError) {
@@ -15,7 +24,9 @@ if (typeof window !== "undefined") {
   document.head.prepend(meta);
   const origFetch = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = firstPartyDraftUrl(raw, location.host, location.origin);
+    if (url !== raw) input = input instanceof Request ? new Request(url, input) : url;
     const reason = blockedTargetReason(url, location.href);
     if (reason) return Promise.reject(new TypeError(`[staging] ${reason}`));
     // Cross-origin redirects must not escape the allowlist.

@@ -13,3 +13,14 @@ describe("isolated draft backend allowlist", () => {
     expect(blockedTargetReason("https://other.lovableproject.com/_port_8001/auth/v1/signup")).not.toBeNull();
   });
 });
+
+import { firstPartyDraftUrl } from "@/lib/staging/transportGuard";
+describe("hosted draft first-party rewrite", () => {
+  const be = `${DRAFT_BACKEND_ORIGIN}/_port_8001/auth/v1/signup`;
+  const host = "id-preview-1--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app";
+  it("rewrites only on the exact draft preview host", () => {
+    expect(firstPartyDraftUrl(be, host, `https://${host}`)).toBe(`https://${host}/_port_8001/auth/v1/signup`);
+    expect(firstPartyDraftUrl(be, "localhost:8080", "http://localhost:8080")).toBe(be);
+    expect(firstPartyDraftUrl("https://other.example/_port_8001/x", host, `https://${host}`)).toBe("https://other.example/_port_8001/x");
+  });
+});
