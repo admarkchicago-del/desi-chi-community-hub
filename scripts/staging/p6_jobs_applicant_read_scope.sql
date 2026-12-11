@@ -1,6 +1,9 @@
 -- Prompt 6 staging-only candidate. Apply on a verified isolated database.
 BEGIN;
 
+-- Keep the association snapshot and repost trigger installation in one cutover window.
+LOCK TABLE public.jobs, public.employers IN SHARE ROW EXCLUSIVE MODE;
+
 -- Verified job scopes are server-owned, separate from the editable legacy Jobs links.
 -- A NULL business_id keeps a job out of both employer read paths pending reconciliation.
 CREATE TABLE private.job_applicant_business_scopes (
@@ -16,6 +19,53 @@ SELECT j.id
 FROM public.jobs j
 LEFT JOIN public.employers e ON e.id = j.employer_id
 WHERE j.business_id IS NOT NULL OR e.business_id IS NOT NULL;
+
+-- The cutover operator supplies the independently reviewed history in this session.
+-- Require an explicit empty array when review found nothing; a missing manifest aborts.
+CREATE TEMP TABLE p6_historical_job_hold_input (
+  job_id uuid PRIMARY KEY,
+  evidence_ref text NOT NULL CHECK (btrim(evidence_ref) <> '')
+) ON COMMIT DROP;
+
+INSERT INTO pg_temp.p6_historical_job_hold_input (job_id, evidence_ref)
+SELECT job_id, evidence_ref
+FROM pg_catalog.jsonb_to_recordset(
+  pg_catalog.current_setting('app.p6_historical_job_holds')::jsonb
+) AS reviewed(job_id uuid, evidence_ref text);
+
+INSERT INTO private.job_applicant_business_scopes (job_id)
+SELECT job_id FROM pg_temp.p6_historical_job_hold_input
+ON CONFLICT (job_id) DO NOTHING;
+
+-- A repost never inherits the source's approval. Persist its hold before the insert commits.
+CREATE FUNCTION private.jobs_hold_reposted_applicants_v1()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NEW.business_id IS NOT NULL OR EXISTS (
+    SELECT 1 FROM public.employers e
+    WHERE e.id = NEW.employer_id AND e.business_id IS NOT NULL
+  ) OR EXISTS (
+    SELECT 1
+    FROM public.jobs source_job
+    LEFT JOIN public.employers source_employer ON source_employer.id = source_job.employer_id
+    LEFT JOIN private.job_applicant_business_scopes source_scope ON source_scope.job_id = source_job.id
+    WHERE source_job.id = NEW.reposted_from
+      AND (source_job.business_id IS NOT NULL OR source_employer.business_id IS NOT NULL
+        OR source_scope.job_id IS NOT NULL)
+  ) THEN
+    INSERT INTO private.job_applicant_business_scopes (job_id) VALUES (NEW.id)
+    ON CONFLICT (job_id) DO NOTHING;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.jobs_hold_reposted_applicants_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER jobs_hold_reposted_applicants_v1
+AFTER INSERT ON public.jobs
+FOR EACH ROW WHEN (NEW.reposted_from IS NOT NULL)
+EXECUTE FUNCTION private.jobs_hold_reposted_applicants_v1();
 
 CREATE FUNCTION public.jobs_can_read_personal_applicants_v1(_job_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
