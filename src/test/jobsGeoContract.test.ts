@@ -27,8 +27,10 @@ beforeAll(async () => {
       ('00000000-0000-0000-0000-000000000012','Equal second','Austin','TX','approved',false,'2026-01-01',false,false),
       ('00000000-0000-0000-0000-000000000011','Equal first','Austin','TX','approved',false,'2026-01-01',false,false);
   `);
-  await db.exec(readFileSync("drizzle/migrations/0000_jobs_structured_public_search.sql", "utf8"));
-  await db.exec(readFileSync("drizzle/migrations/0001_jobs_geo_employer_eligibility_v2.sql", "utf8"));
+  // These source migrations are pinned as fixtures in the staging checkout.
+  const sourceJournal = new URL("./fixtures/source-journal-91319945/", import.meta.url);
+  await db.exec(readFileSync(new URL("0000_jobs_structured_public_search.sql", sourceJournal), "utf8"));
+  await db.exec(readFileSync(new URL("0001_jobs_geo_employer_eligibility_v2.sql", sourceJournal), "utf8"));
 }, 30_000);
 afterAll(async () => { await db.close(); });
 it("exact state CA excludes Chicago, draft, expired and test supply before limit and count", async () => {
