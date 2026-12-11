@@ -87,6 +87,7 @@ export type EmployerApplication = {
   resume_name: string | null;
   status: string;
   applied_at: string;
+  personal_job: boolean;
 };
 
 export type CandidateApplication = {
@@ -330,9 +331,16 @@ export async function getMyApplications(): Promise<CandidateApplication[]> {
 }
 
 export async function getEmployerApplications(jobId?: string): Promise<EmployerApplication[]> {
-  return unwrap<EmployerApplication[]>(
-    await rpc("jobs_employer_applications", { _job_id: jobId ?? null }),
+  if (jobId) {
+    return unwrap<EmployerApplication[]>(
+      await rpc("jobs_employer_applications_v2", { _job_id: jobId }),
+    ) ?? [];
+  }
+
+  const personalApplications = unwrap<Omit<EmployerApplication, "personal_job">[]>(
+    await rpc("jobs_employer_applications", { _job_id: null }),
   ) ?? [];
+  return personalApplications.map((application) => ({ ...application, personal_job: true }));
 }
 
 export async function updateApplicationStatus(applicationId: string, status: string): Promise<void> {

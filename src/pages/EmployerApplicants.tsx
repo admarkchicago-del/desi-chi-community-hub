@@ -4,6 +4,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import MobileNav from "@/components/layout/MobileNav";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 import { getEmployerApplications, updateApplicationStatus, type EmployerApplication } from "@/lib/jobs/api";
 import { toast } from "sonner";
 import { ArrowLeft, Mail, Phone, FileText } from "lucide-react";
@@ -18,22 +19,31 @@ const STATUS_STYLES: Record<string, string> = {
   withdrawn: "bg-muted text-muted-foreground",
 };
 
-const EmployerApplicants = () => {
-  const { id } = useParams();
+type ApplicantListProps = {
+  jobId?: string;
+  authLoading: boolean;
+  signedIn: boolean;
+};
+
+const ApplicantList = ({ jobId, authLoading, signedIn }: ApplicantListProps) => {
   const [apps, setApps] = useState<EmployerApplication[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(jobId));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = () => {
-    setLoading(true);
-    getEmployerApplications(id)
-      .then((rows) => { setApps(rows); setError(null); })
-      .catch((e) => setError(e instanceof Error ? e.message : "Could not load applicants"))
-      .finally(() => setLoading(false));
-  };
+  useEffect(() => {
+    if (!jobId) return;
+    let current = true;
 
-  useEffect(load, [id]);
+    getEmployerApplications(jobId)
+      .then((rows) => { if (current) setApps(rows); })
+      .catch((error) => {
+        if (current) setError(error instanceof Error ? error.message : "Could not load applicants");
+      })
+      .finally(() => { if (current) setLoading(false); });
+
+    return () => { current = false; };
+  }, [jobId]);
 
   const setStatus = async (appId: string, status: string) => {
     try {
@@ -56,14 +66,19 @@ const EmployerApplicants = () => {
         <h1 className="text-2xl md:text-3xl font-bold">{apps[0]?.job_title ?? "Applicants"}</h1>
         <p className="text-sm text-muted-foreground mt-1">{apps.length} applicants</p>
 
-        {loading ? (
+        {authLoading || loading ? (
           <div className="py-16 text-center text-sm text-muted-foreground">Loading…</div>
+        ) : !signedIn ? (
+          <div className="mt-6 rounded-2xl border border-border/60 bg-card p-10 text-center">
+            <h3 className="mb-4 font-semibold">Sign in to view applicants</h3>
+            <Button asChild><Link to="/auth">Sign in</Link></Button>
+          </div>
         ) : error ? (
           <div className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm text-destructive">{error}</div>
         ) : apps.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-border/60 bg-card p-10 text-center">
-            <h3 className="font-semibold">No applications yet</h3>
-            <p className="text-sm text-muted-foreground mt-1">Applicants will appear here as soon as candidates apply.</p>
+            <h3 className="font-semibold">No applicants available</h3>
+            <p className="text-sm text-muted-foreground mt-1">This job has no applications you can view.</p>
           </div>
         ) : (
           <div className="mt-6 rounded-2xl bg-card border border-border/60 overflow-hidden">
@@ -89,10 +104,14 @@ const EmployerApplicants = () => {
                         <a href={a.resume_url} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5" /> Resume</a>
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "shortlisted")}>Shortlist</Button>
-                    <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "interview")}>Interview</Button>
-                    <Button variant="ghost" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "hired")}>Hire</Button>
-                    <Button variant="ghost" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "rejected")}>Reject</Button>
+                    {a.personal_job && (
+                      <>
+                        <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "shortlisted")}>Shortlist</Button>
+                        <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "interview")}>Interview</Button>
+                        <Button variant="ghost" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "hired")}>Hire</Button>
+                        <Button variant="ghost" size="sm" disabled={busy === a.id} onClick={() => setStatus(a.id, "rejected")}>Reject</Button>
+                      </>
+                    )}
                   </div>
                 </article>
               ))}
@@ -103,6 +122,20 @@ const EmployerApplicants = () => {
       <Footer />
       <MobileNav />
     </div>
+  );
+};
+
+const EmployerApplicants = () => {
+  const { id } = useParams();
+  const { user, loading } = useAuth();
+
+  return (
+    <ApplicantList
+      key={`${loading}:${user?.id ?? ""}:${id ?? ""}`}
+      jobId={!loading && user ? id : undefined}
+      authLoading={loading}
+      signedIn={Boolean(user)}
+    />
   );
 };
 
