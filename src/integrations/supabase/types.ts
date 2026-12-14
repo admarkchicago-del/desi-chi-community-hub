@@ -15009,6 +15009,10 @@ export type Database = {
         Returns: string
       }
       jobs_apply: { Args: { _job_id: string; _payload: Json }; Returns: string }
+      jobs_can_read_personal_applicants_v1: {
+        Args: { _job_id: string }
+        Returns: boolean
+      }
       jobs_close: { Args: { _job_id: string }; Returns: undefined }
       jobs_delete_alert: { Args: { _id: string }; Returns: undefined }
       jobs_duplicate_check: {
@@ -15038,6 +15042,23 @@ export type Database = {
           id: string
           job_id: string
           job_title: string
+          resume_name: string
+          resume_url: string
+          status: Database["public"]["Enums"]["job_application_status"]
+        }[]
+      }
+      jobs_employer_applications_v2: {
+        Args: { _job_id: string }
+        Returns: {
+          applicant_email: string
+          applicant_name: string
+          applicant_phone: string
+          applied_at: string
+          cover_letter: string
+          id: string
+          job_id: string
+          job_title: string
+          personal_job: boolean
           resume_name: string
           resume_url: string
           status: Database["public"]["Enums"]["job_application_status"]
