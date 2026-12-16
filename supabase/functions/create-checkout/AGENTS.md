@@ -1,0 +1,5 @@
+# create-checkout
+
+- Entitlement-gated capabilities resolve only via private.identity_entitled (explicit capability+facet case, else false); business billing.manage is directory checkout eligibility only, delegated via the current-caller RPC reusing native validation; portal stays owner/payer-only. Keeps finance default-deny.
+- Owner/staff use native service-only authorization first. All authorized paths reserve the same business and environment before provider session creation; only the same payer and exact checkout details can reuse a session. Never release a reservation on an uncertain provider create or persistence outcome.
+- Organizer billing.manage and promotions.spend_authorized are eligible only from private operator-managed approval rows for exactly that facet (current, unrevoked, time-bound; budgets USD with a positive cap); no linked-facet, ownership, role or business-billing inference, no API write path. Eligibility authorizes no charge; a spend executor must bind budget, amount, currency and balance atomically.

@@ -253,6 +253,48 @@
       "when": 1797255040899,
       "tag": "0035_p6_job_applicant_scopes_retained_staging",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797424713903,
+      "tag": "0036_p5_event_assignment_revoke_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797424716186,
+      "tag": "0037_p5_transfer_guard_qualified_frame",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797424718415,
+      "tag": "0038_p5_business_checkout_entitlement",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797424720531,
+      "tag": "0039_p5_delegate_checkout_options_payer_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797424722127,
+      "tag": "0040_p5_spend_budget_and_organizer_billing_eligibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797428037221,
+      "tag": "0041_p5_directory_checkout_reservations",
+      "breakpoints": true
     }
   ]
 }
