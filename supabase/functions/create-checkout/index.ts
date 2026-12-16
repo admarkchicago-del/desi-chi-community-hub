@@ -2,6 +2,7 @@ import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for p
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { type StripeEnv, createStripeClient, billingEnvironment } from "../_shared/stripe.ts";
+import { authorizeCheckout, findReusableSession, type CheckoutRequest } from "./authorize.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -72,33 +73,35 @@ Deno.serve(async (req) => {
     if (!["monthly", "annual"].includes(interval)) return json({ error: "Invalid interval" }, 400);
     if (!returnUrl || !/^https?:\/\//.test(returnUrl)) return json({ error: "Invalid return URL" }, 400);
 
-    // Server price + ownership authority. The browser never supplies a price
-    // or an amount; this RPC resolves the authorised one or throws.
-    const { data: auth, error: authzError } = await admin.rpc("billing_authorize_checkout", {
-      _user_id: user.id,
-      _business_id: businessId,
-      _plan_code: planCode,
-      _billing_interval: interval,
-      _environment: billingEnvironment(environment),
-    });
-    if (authzError) return json({ error: authzError.message }, 403);
+    // Server price + authority. The browser never supplies a price or an amount.
+    // Owner/staff keep the native service-only path; a delegated business billing
+    // manager is decided by the database from the caller's own session.
+    const request: CheckoutRequest = {
+      userId: user.id,
+      businessId,
+      planCode,
+      interval,
+      environment: billingEnvironment(environment),
+    };
+    const authz = await authorizeCheckout(
+      admin,
+      () =>
+        createClient(
+          Deno.env.get("SUPABASE_URL")!,
+          (Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY"))!,
+          { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } },
+        ),
+      request,
+    );
+    if (!authz.ok) return json({ error: authz.error }, 403);
+    const auth = { provider_price_id: authz.providerPriceId };
 
     const stripe = createStripeClient(environment);
 
-    // Reuse an open checkout session for the same business+plan so a rapid
-    // double-click cannot create two subscriptions.
-    const { data: openRows } = await admin
-      .from("directory_checkout_sessions")
-      .select("id, provider_session_id")
-      .eq("business_id", businessId)
-      .eq("plan_code", planCode)
-      .eq("billing_interval", interval)
-      .eq("status", "open")
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    const openRow = openRows?.[0];
+    // Reuse an open checkout session only for the same payer, environment, business
+    // and plan, so a rapid double-click cannot create two subscriptions and one payer
+    // never receives another payer's client secret.
+    const openRow = await findReusableSession(admin, request, new Date().toISOString());
     if (openRow?.provider_session_id) {
       try {
         const prior = await stripe.checkout.sessions.retrieve(openRow.provider_session_id);

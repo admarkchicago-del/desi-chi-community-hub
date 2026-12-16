@@ -9,6 +9,7 @@ import { CreditCard, Receipt, Rocket, DollarSign, Plus, Download, AlertCircle } 
 import {
   mockSubscriptions, mockInvoices, mockPromotions, mockPaymentMethods,
 } from "@/data/dashboardPhase3Mock";
+import BillingAccessPanel from "@/components/dashboard/billing/BillingAccessPanel";
 
 export default function DashboardBilling() {
   const subs = mockSubscriptions;
@@ -27,6 +28,8 @@ export default function DashboardBilling() {
         <h1 className="text-2xl font-bold tracking-tight">Billing & Promotions</h1>
         <p className="text-sm text-muted-foreground">Subscriptions, boosts, invoices, and payment methods.</p>
       </div>
+
+      <BillingAccessPanel />
 
       {open > 0 && (
         <div className="border border-amber-500/30 bg-amber-500/10 rounded-lg p-3 flex items-center gap-2 text-sm text-amber-800">
