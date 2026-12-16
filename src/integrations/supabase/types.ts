@@ -2667,6 +2667,7 @@ export type Database = {
           plan_code: string
           provider: string
           provider_customer_id: string | null
+          provider_expires_at: string | null
           provider_price_id: string
           provider_session_id: string | null
           status: string
@@ -2684,6 +2685,7 @@ export type Database = {
           plan_code: string
           provider?: string
           provider_customer_id?: string | null
+          provider_expires_at?: string | null
           provider_price_id: string
           provider_session_id?: string | null
           status?: string
@@ -2700,6 +2702,7 @@ export type Database = {
           plan_code?: string
           provider?: string
           provider_customer_id?: string | null
+          provider_expires_at?: string | null
           provider_price_id?: string
           provider_session_id?: string | null
           status?: string
@@ -13675,6 +13678,7 @@ export type Database = {
         }
         Returns: string
       }
+      billing_abandon_directory_checkout_v1: { Args: { _id: string }; Returns: boolean }
       billing_authorize_checkout: {
         Args: {
           _billing_interval: Database["public"]["Enums"]["billing_interval"]
@@ -13721,6 +13725,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      billing_finish_directory_checkout_v1: {
+        Args: { _id: string; _provider_customer_id: string; _provider_session_id: string }
+        Returns: boolean
+      }
       billing_finish_webhook_event: {
         Args: { _error?: string; _provider_event_id: string; _status: string }
         Returns: undefined
@@ -13733,6 +13741,17 @@ export type Database = {
       billing_provision_business_plan: {
         Args: { _business_id: string }
         Returns: string
+      }
+      billing_reserve_directory_checkout_v1: {
+        Args: {
+          _billing_interval: Database["public"]["Enums"]["billing_interval"]
+          _business_id: string
+          _environment: Database["public"]["Enums"]["billing_environment"]
+          _plan_code: string
+          _provider_price_id: string
+          _user_id: string
+        }
+        Returns: Json
       }
       billing_upsert_customer: {
         Args: {

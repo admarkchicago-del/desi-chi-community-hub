@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   NATIVE_NOT_AUTHORIZED,
   authorizeCheckout,
-  findReusableSession,
   type CheckoutRequest,
 } from "../../supabase/functions/create-checkout/authorize";
 
@@ -60,26 +59,5 @@ describe("create-checkout authorization", () => {
   ])("denies a delegated answer for %s", async (_label, data) => {
     const admin = rpcStub({ data: null, error: { message: NATIVE_NOT_AUTHORIZED } });
     expect(await authorizeCheckout(admin, () => rpcStub({ data, error: null }), req)).toEqual({ ok: false, error: NATIVE_NOT_AUTHORIZED });
-  });
-});
-
-describe("open checkout session reuse", () => {
-  it("is limited to the same payer, environment, business, plan and interval", async () => {
-    const filters: Array<[string, string, unknown]> = [];
-    const q: Record<string, (...a: unknown[]) => unknown> = {};
-    for (const m of ["select", "order"]) q[m] = () => q;
-    for (const m of ["eq", "gt"]) q[m] = (col, val) => (filters.push([m, col as string, val]), q);
-    q.limit = async () => ({ data: [{ id: "s1", provider_session_id: "cs_1" }] });
-    const row = await findReusableSession({ from: () => q }, req, "2026-12-15T16:00:00.000Z");
-    expect(row).toEqual({ id: "s1", provider_session_id: "cs_1" });
-    expect(filters).toEqual(expect.arrayContaining([
-      ["eq", "user_id", req.userId],
-      ["eq", "environment", "test"],
-      ["eq", "business_id", req.businessId],
-      ["eq", "plan_code", "premium"],
-      ["eq", "billing_interval", "monthly"],
-      ["eq", "status", "open"],
-      ["gt", "expires_at", "2026-12-15T16:00:00.000Z"],
-    ]));
   });
 });

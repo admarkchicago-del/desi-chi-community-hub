@@ -288,6 +288,13 @@
       "when": 1797424722127,
       "tag": "0040_p5_spend_budget_and_organizer_billing_eligibility",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797428037221,
+      "tag": "0041_p5_directory_checkout_reservations",
+      "breakpoints": true
     }
   ]
 }
