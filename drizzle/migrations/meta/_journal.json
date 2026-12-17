@@ -302,6 +302,13 @@
       "when": 1797529367000,
       "tag": "0042_p5_checkout_signed_expiry_release",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797530611705,
+      "tag": "0043_p5_checkout_signed_expiry_lookup_index",
+      "breakpoints": true
     }
   ]
 }
