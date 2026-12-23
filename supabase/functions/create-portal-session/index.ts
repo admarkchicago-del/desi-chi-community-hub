@@ -1,13 +1,12 @@
 import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { createStripeClient } from "../_shared/stripe.ts";
-import { authorizePortal, parsePortalRequest } from "./authorize.ts";
-
-const admin = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-);
+import { PORTAL_UNAVAILABLE, authorizePortal, parsePortalRequest } from "./authorize.ts";
+import {
+  createHfRuDPortalSession,
+  requireStagingPortalBackend,
+} from "./hfrudPortal.ts";
+import { createHfRuDStripeClient } from "./hfrudStripe.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -22,13 +21,20 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
+    const backend = requireStagingPortalBackend(
+      Deno.env.get("SUPABASE_URL"),
+      Deno.env.get("SUPABASE_PROJECT_ID"),
+    );
+    const admin = createClient(backend, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: userData, error: authError } = await admin.auth.getUser(
       authHeader.replace("Bearer ", ""),
     );
     if (authError || !userData?.user) return json({ error: "Unauthorized" }, 401);
 
     const request = parsePortalRequest(await req.json().catch(() => ({})));
-    if (!request.ok) return json({ error: request.error }, 400);
+    if (!request.ok || request.providerEnv !== "sandbox") {
+      return json({ error: PORTAL_UNAVAILABLE }, 400);
+    }
 
     // Original payer only. The customer ID is resolved server-side from the single current
     // subscription in this exact environment; ownership, roles, staff permissions and any
@@ -40,15 +46,13 @@ Deno.serve(async (req) => {
     });
     if (!authz.ok) return json({ error: authz.error }, 403);
 
-    const stripe = createStripeClient(request.providerEnv);
-    const portal = await stripe.billingPortal.sessions.create({
+    const url = await createHfRuDPortalSession(createHfRuDStripeClient(), {
       customer: authz.customerId,
-      ...(request.returnUrl ? { return_url: request.returnUrl } : {}),
     });
 
-    return json({ url: portal.url });
-  } catch (e) {
-    console.error("create-portal-session error", e);
-    return json({ error: "Billing portal unavailable" }, 400);
+    return json({ url });
+  } catch {
+    // Stripe errors and session URLs can contain private details.
+    return json({ error: PORTAL_UNAVAILABLE }, 400);
   }
 });
