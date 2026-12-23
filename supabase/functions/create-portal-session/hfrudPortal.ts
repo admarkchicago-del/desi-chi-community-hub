@@ -43,10 +43,6 @@ export function requireHfRuDRestrictedKey(key: string | undefined): string {
   return key;
 }
 
-export function isStagingPortalReturnUrl(value: unknown): boolean {
-  return value === undefined || value === STAGING_RETURN_URL;
-}
-
 type PortalFeature = { enabled: boolean };
 
 interface PortalConfiguration {
@@ -122,7 +118,7 @@ export async function verifyHfRuDPortalConnection(stripe: HfRuDPortalReader) {
     features?.payment_method_update?.enabled !== false ||
     features?.subscription_cancel?.enabled !== false ||
     features?.subscription_update?.enabled !== false ||
-    features?.subscription_pause?.enabled === true) {
+    features?.subscription_pause?.enabled !== false) {
     throw new HfRuDConnectionError("portal_configuration_mismatch");
   }
 

@@ -19,21 +19,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CUSTOMER = /^[A-Za-z0-9_]{1,255}$/;
 
 export type PortalRequest =
-  | { ok: true; businessId: string; providerEnv: ProviderEnv; billingEnv: BillingEnv; returnUrl?: string }
+  | { ok: true; businessId: string; providerEnv: ProviderEnv; billingEnv: BillingEnv }
   | { ok: false; error: string };
 
-/** Malformed input is refused; the environment is never defaulted and no customer id is read. */
+/** Read only the business and exact environment; the return URL is set by the server. */
 export function parsePortalRequest(body: unknown): PortalRequest {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   if (typeof b.businessId !== "string" || !UUID.test(b.businessId)) return { ok: false, error: "Invalid business" };
   if (b.environment !== "sandbox" && b.environment !== "live") return { ok: false, error: "Invalid environment" };
-  const returnUrl = typeof b.returnUrl === "string" && /^https?:\/\//.test(b.returnUrl) ? b.returnUrl : undefined;
   return {
     ok: true,
     businessId: b.businessId,
     providerEnv: b.environment,
     billingEnv: b.environment === "live" ? "live" : "test",
-    returnUrl,
   };
 }
 

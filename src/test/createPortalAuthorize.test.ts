@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { PORTAL_UNAVAILABLE, authorizePortal, parsePortalRequest } from "../../supabase/functions/create-portal-session/authorize";
 import {
   createHfRuDPortalSession,
-  isStagingPortalReturnUrl,
   requireHfRuDRestrictedKey,
   requireStagingPortalBackend,
   verifyHfRuDPortalConnection,
@@ -19,16 +18,15 @@ const stub = (result: Result) => {
 const ok = { business_id: businessId, environment: "test", provider_customer_id: "cus_SYNTHETIC" };
 
 describe("create-portal-session request", () => {
-  it("accepts only a business id and an exact environment, and ignores a submitted customer id", () => {
+  it("accepts a business id and exact environment while ignoring the submitted customer and return URL", () => {
     expect(parsePortalRequest({ businessId, environment: "sandbox", customer: "cus_other", returnUrl: "https://x.test/a" }))
-      .toEqual({ ok: true, businessId, providerEnv: "sandbox", billingEnv: "test", returnUrl: "https://x.test/a" });
+      .toEqual({ ok: true, businessId, providerEnv: "sandbox", billingEnv: "test" });
     expect(parsePortalRequest({ businessId, environment: "live" })).toMatchObject({ ok: true, providerEnv: "live", billingEnv: "live" });
   });
   it("refuses malformed input instead of defaulting", () => {
     for (const body of [null, {}, { businessId: "x", environment: "sandbox" }, { businessId }, { businessId, environment: "test" }, { businessId, environment: "LIVE" }, { businessId: [businessId], environment: "live" }]) {
       expect(parsePortalRequest(body).ok).toBe(false);
     }
-    expect(parsePortalRequest({ businessId, environment: "live", returnUrl: "javascript:alert(1)" })).toMatchObject({ ok: true, returnUrl: undefined });
   });
 });
 
@@ -61,6 +59,7 @@ describe("portal path source contract", () => {
     expect(index).not.toMatch(/["']billing_authorize_portal["']/);
     expect(index).toContain("customer: authz.customerId");
     expect(index).not.toMatch(/body\.customer|request\.customer/);
+    expect(index).not.toContain("returnUrl");
   });
   it("keeps the staging guard first and reaches direct Stripe only after payer authorization", () => {
     expect(index).toMatch(/^import "\.\.\/_shared\/staging_guard\.ts";/);
@@ -100,10 +99,12 @@ const session = {
   livemode: false,
   url: "https://billing.stripe.com/p/session?secret=synthetic",
 };
+const { subscription_pause: _pause, ...featuresWithoutPause } = configuration.features;
+const configurationWithoutPause = { ...configuration, features: featuresWithoutPause };
 
 function stripeStub(options: {
   account?: string;
-  configurations?: (typeof configuration)[];
+  configurations?: Array<typeof configuration | typeof configurationWithoutPause>;
   hasMore?: boolean;
   session?: typeof session;
 } = {}) {
@@ -134,7 +135,7 @@ function stripeStub(options: {
 }
 
 describe("direct staging Stripe portal", () => {
-  it("requires the staging backend, a restricted test key and the fixed staging return URL", () => {
+  it("requires the staging backend and a restricted test key", () => {
     const stagingRef = "aixgvkpakcwjudcrofxb";
     const backend = `https://${stagingRef}.supabase.co`;
     expect(requireStagingPortalBackend(backend, stagingRef)).toBe(backend);
@@ -146,11 +147,6 @@ describe("direct staging Stripe portal", () => {
     expect(requireHfRuDRestrictedKey("rk_test_synthetic")).toBe("rk_test_synthetic");
     for (const invalid of [undefined, "sk_test_synthetic", "rk_live_synthetic", "rk_test_", "rk_test_bad key"]) {
       expect(() => requireHfRuDRestrictedKey(invalid)).toThrow("restricted_test_key_required");
-    }
-    expect(isStagingPortalReturnUrl(undefined)).toBe(true);
-    expect(isStagingPortalReturnUrl(returnUrl)).toBe(true);
-    for (const invalid of [null, "", `${returnUrl}?other=1`, "https://example.test/dashboard/billing", "javascript:alert(1)"]) {
-      expect(isStagingPortalReturnUrl(invalid)).toBe(false);
     }
   });
 
@@ -183,6 +179,7 @@ describe("direct staging Stripe portal", () => {
       { configurations: [{ ...configuration, livemode: true }] },
       { configurations: [{ ...configuration, login_page: { enabled: true } }] },
       { configurations: [{ ...configuration, features: { ...configuration.features, subscription_pause: { enabled: true } } }] },
+      { configurations: [configurationWithoutPause] },
     ]) {
       const stripe = stripeStub(options);
       await expect(createHfRuDPortalSession(stripe, { customer: session.customer }))
@@ -191,14 +188,28 @@ describe("direct staging Stripe portal", () => {
     }
   });
 
-  it("creates one session for the authorized customer, exact configuration, and fixed return URL", async () => {
-    const stripe = stripeStub();
-    await expect(createHfRuDPortalSession(stripe, { customer: session.customer })).resolves.toBe(session.url);
-    expect(stripe.calls).toEqual([
-      ["account"],
-      ["configurations", { active: true, is_default: true, limit: 2 }],
-      ["create", { customer: session.customer, configuration: hfrudConfiguration, return_url: returnUrl }],
-    ]);
+  it("uses the fixed return URL for authorized requests from both dashboard callers", async () => {
+    for (const browserUrl of [
+      `${returnUrl}?business=${businessId}`,
+      new URL("/dashboard/businesses", returnUrl).href,
+      "https://example.test/untrusted",
+    ]) {
+      const request = parsePortalRequest({ businessId, environment: "sandbox", returnUrl: browserUrl });
+      if (!request.ok) throw new Error("Expected a valid browser request");
+      const authz = await authorizePortal(stub({ data: ok, error: null }), {
+        userId,
+        businessId: request.businessId,
+        billingEnv: request.billingEnv,
+      });
+      if (!authz.ok) throw new Error("Expected the recorded payer");
+      const stripe = stripeStub();
+      await expect(createHfRuDPortalSession(stripe, { customer: authz.customerId })).resolves.toBe(session.url);
+      expect(stripe.calls).toEqual([
+        ["account"],
+        ["configurations", { active: true, is_default: true, limit: 2 }],
+        ["create", { customer: session.customer, configuration: hfrudConfiguration, return_url: returnUrl }],
+      ]);
+    }
   });
 
   it("discards a mismatched session or a URL outside the Stripe portal", async () => {

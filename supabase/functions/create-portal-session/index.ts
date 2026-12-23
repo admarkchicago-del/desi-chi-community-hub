@@ -4,7 +4,6 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { PORTAL_UNAVAILABLE, authorizePortal, parsePortalRequest } from "./authorize.ts";
 import {
   createHfRuDPortalSession,
-  isStagingPortalReturnUrl,
   requireStagingPortalBackend,
 } from "./hfrudPortal.ts";
 import { createHfRuDStripeClient } from "./hfrudStripe.ts";
@@ -32,9 +31,8 @@ Deno.serve(async (req) => {
     );
     if (authError || !userData?.user) return json({ error: "Unauthorized" }, 401);
 
-    const body = await req.json().catch(() => ({}));
-    const request = parsePortalRequest(body);
-    if (!request.ok || request.providerEnv !== "sandbox" || !isStagingPortalReturnUrl(body.returnUrl)) {
+    const request = parsePortalRequest(await req.json().catch(() => ({})));
+    if (!request.ok || request.providerEnv !== "sandbox") {
       return json({ error: PORTAL_UNAVAILABLE }, 400);
     }
 
