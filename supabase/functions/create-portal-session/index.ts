@@ -5,7 +5,7 @@ import { createHfRuDStripeClient } from "./hfrudStripe.ts";
 import { createStagingPortalSmokeHandler } from "./stagingSmokeGuard.ts";
 
 // Set a single, reviewed UTC start on the disposable deployment revision only.
-const AUTHORIZED_START_UTC: string | undefined = undefined;
+const AUTHORIZED_START_UTC: string | undefined = "2026-12-23T18:12:45.000Z";
 
 Deno.serve(createStagingPortalSmokeHandler({
   authorizedStartUtc: AUTHORIZED_START_UTC,
