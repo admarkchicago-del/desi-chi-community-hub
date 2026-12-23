@@ -2667,6 +2667,7 @@ export type Database = {
           plan_code: string
           provider: string
           provider_customer_id: string | null
+          provider_expires_at: string | null
           provider_price_id: string
           provider_session_id: string | null
           status: string
@@ -2684,6 +2685,7 @@ export type Database = {
           plan_code: string
           provider?: string
           provider_customer_id?: string | null
+          provider_expires_at?: string | null
           provider_price_id: string
           provider_session_id?: string | null
           status?: string
@@ -2700,6 +2702,7 @@ export type Database = {
           plan_code?: string
           provider?: string
           provider_customer_id?: string | null
+          provider_expires_at?: string | null
           provider_price_id?: string
           provider_session_id?: string | null
           status?: string
@@ -13654,6 +13657,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      billing_abandon_directory_checkout_v1: {
+        Args: { _id: string }
+        Returns: boolean
+      }
       billing_apply_subscription_state: {
         Args: {
           _billing_interval: Database["public"]["Enums"]["billing_interval"]
@@ -13685,8 +13692,25 @@ export type Database = {
         }
         Returns: Json
       }
+      billing_authorize_checkout_delegated_v1: {
+        Args: {
+          _billing_interval: Database["public"]["Enums"]["billing_interval"]
+          _business_id: string
+          _environment: Database["public"]["Enums"]["billing_environment"]
+          _plan_code: string
+        }
+        Returns: Json
+      }
       billing_authorize_portal: {
         Args: { _business_id: string; _user_id: string }
+        Returns: Json
+      }
+      billing_authorize_portal_payer_v1: {
+        Args: {
+          _business_id: string
+          _environment: Database["public"]["Enums"]["billing_environment"]
+          _user_id: string
+        }
         Returns: Json
       }
       billing_claim_webhook_event: {
@@ -13699,13 +13723,29 @@ export type Database = {
         }
         Returns: boolean
       }
+      billing_delegate_checkout_options_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       billing_expire_subscriptions: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      billing_finish_directory_checkout_v1: {
+        Args: {
+          _id: string
+          _provider_customer_id: string
+          _provider_session_id: string
+        }
+        Returns: boolean
+      }
       billing_finish_webhook_event: {
         Args: { _error?: string; _provider_event_id: string; _status: string }
         Returns: undefined
+      }
+      billing_my_payer_subscriptions_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       billing_provision_business_featured: {
         Args: { _business_id: string }
@@ -13714,6 +13754,17 @@ export type Database = {
       billing_provision_business_plan: {
         Args: { _business_id: string }
         Returns: string
+      }
+      billing_reserve_directory_checkout_v1: {
+        Args: {
+          _billing_interval: Database["public"]["Enums"]["billing_interval"]
+          _business_id: string
+          _environment: Database["public"]["Enums"]["billing_environment"]
+          _plan_code: string
+          _provider_price_id: string
+          _user_id: string
+        }
+        Returns: Json
       }
       billing_upsert_customer: {
         Args: {
@@ -14703,6 +14754,10 @@ export type Database = {
       identity_decision_v1: {
         Args: { _capability: string; _scope_id: string; _scope_kind: string }
         Returns: Json
+      }
+      identity_event_assignment_revoke_v2: {
+        Args: { _assignment_id: string; _event_id: string }
+        Returns: number
       }
       identity_invite_accept_v1: { Args: { _token: string }; Returns: Json }
       identity_invite_create_v1: {
