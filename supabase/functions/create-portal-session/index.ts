@@ -1,58 +1,28 @@
-import "../_shared/staging_guard.ts"; // STAGING-ONLY: first import, strip for portable patch
+// STAGING-ONLY smoke-test artifact. Restore the unconditional guard after the test.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { PORTAL_UNAVAILABLE, authorizePortal, parsePortalRequest } from "./authorize.ts";
-import {
-  createHfRuDPortalSession,
-  requireStagingPortalBackend,
-} from "./hfrudPortal.ts";
+import { createHfRuDPortalSession } from "./hfrudPortal.ts";
 import { createHfRuDStripeClient } from "./hfrudStripe.ts";
+import { createStagingPortalSmokeHandler } from "./stagingSmokeGuard.ts";
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+// Set a single, reviewed UTC start on the disposable deployment revision only.
+const AUTHORIZED_START_UTC: string | undefined = undefined;
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
-  try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
-    const backend = requireStagingPortalBackend(
-      Deno.env.get("SUPABASE_URL"),
-      Deno.env.get("SUPABASE_PROJECT_ID"),
-    );
-    const admin = createClient(backend, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: userData, error: authError } = await admin.auth.getUser(
-      authHeader.replace("Bearer ", ""),
-    );
-    if (authError || !userData?.user) return json({ error: "Unauthorized" }, 401);
-
-    const request = parsePortalRequest(await req.json().catch(() => ({})));
-    if (!request.ok || request.providerEnv !== "sandbox") {
-      return json({ error: PORTAL_UNAVAILABLE }, 400);
-    }
-
-    // Original payer only. The customer ID is resolved server-side from the single current
-    // subscription in this exact environment; ownership, roles, staff permissions and any
-    // submitted customer ID confer nothing.
-    const authz = await authorizePortal(admin, {
-      userId: userData.user.id,
-      businessId: request.businessId,
-      billingEnv: request.billingEnv,
+Deno.serve(createStagingPortalSmokeHandler({
+  authorizedStartUtc: AUTHORIZED_START_UTC,
+  backendUrl: Deno.env.get("SUPABASE_URL"),
+  backendRef: Deno.env.get("SUPABASE_PROJECT_ID"),
+  connectBackend(backend) {
+    const admin = createClient(backend, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
-    if (!authz.ok) return json({ error: authz.error }, 403);
-
-    const url = await createHfRuDPortalSession(createHfRuDStripeClient(), {
-      customer: authz.customerId,
-    });
-
-    return json({ url });
-  } catch {
-    // Stripe errors and session URLs can contain private details.
-    return json({ error: PORTAL_UNAVAILABLE }, 400);
-  }
-});
+    return {
+      async getUserId(token) {
+        const { data, error } = await admin.auth.getUser(token);
+        return error ? null : data.user?.id ?? null;
+      },
+      rpc: (fn, args) => admin.rpc(fn, args),
+    };
+  },
+  openPortal: (customer, beforeCreate) =>
+    createHfRuDPortalSession(createHfRuDStripeClient(), { customer }, beforeCreate),
+}));

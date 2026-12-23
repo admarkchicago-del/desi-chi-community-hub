@@ -4,7 +4,7 @@ const STAGING_BACKENDS = [
   "https://c--8f2a917d-75e1-4e3a-83e8-94e6d14a45c0-prod.lovable.cloud",
   `https://${STAGING_PROJECT}.supabase.co`,
 ];
-const STAGING_RETURN_URL =
+export const STAGING_RETURN_URL =
   "https://id-preview--cd5a7799-fecc-4d0a-94b6-c8f89a73e6a0.lovable.app/dashboard/billing";
 const HFRUD_ACCOUNT = "acct_1UnJu1FGSdCHfRuD";
 const HFRUD_PORTAL_CONFIGURATION = "bpc_1Ups76FGSdCHfRuDtq0NucNS";
@@ -129,8 +129,10 @@ export async function verifyHfRuDPortalConnection(stripe: HfRuDPortalReader) {
 export async function createHfRuDPortalSession(
   stripe: HfRuDPortalClient,
   { customer }: { customer: string },
+  beforeCreate?: () => void,
 ): Promise<string> {
   const { configurationId } = await verifyHfRuDPortalConnection(stripe);
+  beforeCreate?.();
   const session = await stripe.billingPortal.sessions.create({
     customer,
     configuration: configurationId,
