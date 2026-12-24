@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION private.entity_transfer_core(uuid,uuid,uuid,uuid,uuid,bigint,uuid,text) IS 'Raises PT409 for a stale expected owner or ownership version.';
