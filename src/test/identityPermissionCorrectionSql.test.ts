@@ -40,6 +40,7 @@ beforeAll(async () => {
     + "RAISE EXCEPTION 'M5_CORRECTION_ROLLBACK: pre checks=%',checks; END $probe$;";
   preCorrection = await rollbackMarker(preHarness);
   await db.exec(readFileSync("drizzle/migrations/0033_p5_suspended_invites_effective_access.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0045_p5_ownership_transfer_conflict.sql", "utf8"));
   const marker = await rollbackMarker();
   const json = marker.split("; checks=")[1];
   if (!json) throw new Error("Missing individual rollback results");
@@ -64,4 +65,57 @@ it("rollback leaves no entity/invitation/assignment fixture and launch stays off
       (SELECT count(*)::int FROM public.event_assignments) assignments,
       private.identity_flag('professional_workspaces') enabled`);
   expect(result.rows[0]).toEqual({ entities: 0, invites: 0, assignments: 0, enabled: false });
+});
+
+it("returns the PostgREST conflict SQLSTATE for an approved stale transfer without changing state", async () => {
+  await db.exec("BEGIN");
+  try {
+    await db.exec(`
+      CREATE TEMP TABLE transfer_result (code text, unchanged boolean);
+      DO $probe$
+      DECLARE
+        staff uuid := gen_random_uuid();
+        session uuid := gen_random_uuid();
+        business uuid := gen_random_uuid();
+        organizer uuid := gen_random_uuid();
+        entity uuid;
+        version bigint;
+        approval uuid;
+        reason text := 'Synthetic stale ownership regression';
+      BEGIN
+        INSERT INTO auth.users(id,email,email_confirmed_at) VALUES(staff,'transfer-staff@example.test',now());
+        INSERT INTO public.user_roles(user_id,role) VALUES(staff,'admin');
+        INSERT INTO public.businesses(id,name,slug,category,owner_id)
+          VALUES(business,'Transfer fixture','transfer-fixture','restaurant','${a}');
+        INSERT INTO public.event_organizers(id,user_id,business_id,name,slug)
+          VALUES(organizer,'${a}',business,'Transfer organizer','transfer-organizer');
+        SELECT e.id,e.ownership_version INTO STRICT entity,version
+          FROM public.entities e JOIN public.businesses b ON b.entity_id=e.id WHERE b.id=business;
+        PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',staff,'session_id',session)::text,true);
+        PERFORM set_config('test.session_valid','on',true);
+        PERFORM set_config('test.fresh','on',true);
+        INSERT INTO public.account_step_up_approvals_v1(user_id,session_id,action,target,expires_at)
+          VALUES(staff,session,'entity_transfer_v1',jsonb_build_object(
+            '_entity_id',entity,'_business_id',business,'_organizer_id',organizer,
+            '_expected_owner_id','${a}'::uuid,'_expected_version',version+1,
+            '_new_owner_id','${b}'::uuid,'_reason',reason),now()+interval '2 minutes')
+          RETURNING id INTO approval;
+        BEGIN
+          PERFORM public.entity_transfer_v1(entity,business,organizer,'${a}',version+1,'${b}',reason);
+          INSERT INTO transfer_result VALUES ('00000',false);
+        EXCEPTION WHEN OTHERS THEN
+          INSERT INTO transfer_result SELECT SQLSTATE,
+            (SELECT owner_id='${a}' FROM public.businesses WHERE id=business)
+            AND (SELECT user_id='${a}' FROM public.event_organizers WHERE id=organizer)
+            AND (SELECT ownership_version=version FROM public.entities WHERE id=entity)
+            AND (SELECT consumed_at IS NULL FROM public.account_step_up_approvals_v1 WHERE id=approval)
+            AND NOT EXISTS(SELECT 1 FROM public.identity_audit_log WHERE entity_id=entity AND action='entity_ownership_transferred')
+            AND NOT EXISTS(SELECT 1 FROM public.admin_audit_log WHERE record_id=entity::text AND action='entity_ownership_transferred');
+        END;
+      END $probe$;`);
+    const result = await db.query("SELECT code, unchanged FROM transfer_result");
+    expect(result.rows).toEqual([{ code: "PT409", unchanged: true }]);
+  } finally {
+    await db.exec("ROLLBACK");
+  }
 });
