@@ -330,6 +330,13 @@
       "when": 1798120829017,
       "tag": "0046_p5_ownership_transfer_conflict_comment",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798655104458,
+      "tag": "0047_p6_directory_listing_editor_v1",
+      "breakpoints": true
     }
   ]
 }
