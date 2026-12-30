@@ -1,12 +1,62 @@
 -- Isolated Prompt 6 candidate. Apply separately from the managed migration journal.
 BEGIN;
 
+CREATE FUNCTION private.directory_listing_normalize_day_hours_v1(_value jsonb)
+RETURNS text LANGUAGE plpgsql STABLE SET search_path = '' AS $function$
+DECLARE
+  value_text text;
+  parts text[];
+  opening_hour integer;
+  closing_hour integer;
+  opening_time time;
+  closing_time time;
+BEGIN
+  IF pg_catalog.jsonb_typeof(_value) IS DISTINCT FROM 'string' THEN RETURN NULL; END IF;
+  value_text := pg_catalog.lower(pg_catalog.btrim(_value #>> '{}'));
+  IF value_text = 'closed' THEN RETURN 'Closed'; END IF;
+
+  -- Accept legacy 24-hour times and en dashes, then emit the editor's canonical format.
+  parts := pg_catalog.regexp_match(value_text,
+    '^([0-9]{1,2})(?::([0-5][0-9]))?[[:space:]]*(am|pm)?[[:space:]]*[-–][[:space:]]*([0-9]{1,2})(?::([0-5][0-9]))?[[:space:]]*(am|pm)?$');
+  IF parts IS NULL THEN RETURN NULL; END IF;
+
+  opening_hour := parts[1]::integer;
+  closing_hour := parts[4]::integer;
+  IF opening_hour > 23 OR closing_hour > 23
+     OR (parts[3] IS NOT NULL AND opening_hour NOT BETWEEN 1 AND 12)
+     OR (parts[6] IS NOT NULL AND closing_hour NOT BETWEEN 1 AND 12) THEN
+    RETURN NULL;
+  END IF;
+  IF parts[3] IS NOT NULL THEN
+    opening_hour := opening_hour % 12 + CASE WHEN parts[3] = 'pm' THEN 12 ELSE 0 END;
+  END IF;
+  IF parts[6] IS NOT NULL THEN
+    closing_hour := closing_hour % 12 + CASE WHEN parts[6] = 'pm' THEN 12 ELSE 0 END;
+  END IF;
+  opening_time := pg_catalog.make_time(opening_hour, coalesce(parts[2]::integer, 0), 0);
+  closing_time := pg_catalog.make_time(closing_hour, coalesce(parts[5]::integer, 0), 0);
+  IF opening_time >= closing_time THEN RETURN NULL; END IF;
+  RETURN pg_catalog.to_char(date '2000-01-01' + opening_time, 'FMHH12:MI AM') || ' - '
+    || pg_catalog.to_char(date '2000-01-01' + closing_time, 'FMHH12:MI AM');
+END;
+$function$;
+
 CREATE FUNCTION private.directory_listing_editor_projection_v1(_listing public.businesses)
 RETURNS jsonb LANGUAGE sql STABLE SET search_path = '' AS $function$
+  WITH weekdays(day) AS (
+    VALUES ('monday'), ('tuesday'), ('wednesday'), ('thursday'), ('friday'), ('saturday'), ('sunday')
+  ), schedule AS (
+    SELECT day, coalesce(
+      private.directory_listing_normalize_day_hours_v1(_listing.hours->day),
+      private.directory_listing_normalize_day_hours_v1(_listing.hours->pg_catalog.initcap(day))
+    ) AS hours FROM weekdays
+  )
   SELECT pg_catalog.jsonb_build_object(
     'id', _listing.id, 'name', _listing.name, 'status', _listing.status,
-    'description', _listing.description, 'hours', _listing.hours, 'revision', _listing.updated_at
-  );
+    'description', _listing.description,
+    'hours', coalesce(pg_catalog.jsonb_object_agg(day, hours) FILTER (WHERE hours IS NOT NULL), '{}'::jsonb),
+    'revision', _listing.updated_at
+  ) FROM schedule;
 $function$;
 
 CREATE FUNCTION private.directory_listing_require_editor_v1(_caller uuid, _listing public.businesses)
@@ -81,16 +131,9 @@ BEGIN
     END IF;
     FOR hours_entry IN SELECT key, value FROM pg_catalog.jsonb_each(_patch->'hours') LOOP
       IF hours_entry.key NOT IN ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+         OR private.directory_listing_normalize_day_hours_v1(hours_entry.value) IS DISTINCT FROM (hours_entry.value #>> '{}')
          OR pg_catalog.jsonb_typeof(hours_entry.value) IS DISTINCT FROM 'string' THEN
         RAISE EXCEPTION 'Invalid directory hours' USING ERRCODE = '22023';
-      END IF;
-      IF hours_entry.value #>> '{}' = 'Closed' THEN CONTINUE; END IF;
-      IF (hours_entry.value #>> '{}') !~ '^(1[0-2]|[1-9]):[0-5][0-9] (AM|PM) - (1[0-2]|[1-9]):[0-5][0-9] (AM|PM)$' THEN
-        RAISE EXCEPTION 'Invalid directory hours' USING ERRCODE = '22023';
-      END IF;
-      IF pg_catalog.split_part(hours_entry.value #>> '{}', ' - ', 1)::time >=
-         pg_catalog.split_part(hours_entry.value #>> '{}', ' - ', 2)::time THEN
-        RAISE EXCEPTION 'Closing time must follow opening time' USING ERRCODE = '22023';
       END IF;
     END LOOP;
   END IF;
@@ -107,7 +150,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION private.directory_listing_editor_projection_v1(public.businesses),
+REVOKE ALL ON FUNCTION private.directory_listing_normalize_day_hours_v1(jsonb),
+  private.directory_listing_editor_projection_v1(public.businesses),
   private.directory_listing_require_editor_v1(uuid,public.businesses) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.directory_listing_read_v1(uuid),
   public.directory_listing_update_v1(uuid,timestamptz,jsonb) FROM PUBLIC, anon, authenticated, service_role;

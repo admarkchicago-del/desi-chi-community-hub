@@ -7,6 +7,17 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 const db = new PGlite();
 const id = (n: number) => `a6100000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [owner, delegate, otherOwner, analyst, listing, otherListing] = [1, 2, 3, 4, 11, 12].map(id);
+const legacyHours = {
+  Monday: '09:00 – 17:00', monday: '8:30 AM - 6:00 PM',
+  Tuesday: ' 9am-5pm ', wednesday: '  CLOSED ',
+  thursday: { preview: 'private-media-reference' }, friday: '9:00 AM - 8:00 AM',
+  saturday: '9:00 AM - 5:00 PM private-media-reference',
+  sunday: '00:30 - 12:00', metadata: { preview: 'private-media-reference' },
+};
+const projectedHours = {
+  monday: '8:30 AM - 6:00 PM', tuesday: '9:00 AM - 5:00 PM',
+  wednesday: 'Closed', sunday: '12:30 AM - 12:00 PM',
+};
 
 interface EditorListing {
   id: string;
@@ -50,7 +61,6 @@ beforeAll(async () => {
       BEGIN NEW.updated_at := now(); RETURN NEW; END $$;
     CREATE TRIGGER trg_businesses_updated BEFORE UPDATE ON public.businesses
       FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
-    CREATE FUNCTION public.business_entitlement_int(uuid, text, integer) RETURNS integer LANGUAGE sql STABLE AS $$ SELECT $3 $$;
     ALTER TABLE public.businesses ENABLE ROW LEVEL SECURITY;
     GRANT SELECT, UPDATE ON public.businesses TO authenticated;
     CREATE POLICY own_listing_read ON public.businesses FOR SELECT TO authenticated USING (owner_id=auth.uid());
@@ -65,6 +75,16 @@ beforeAll(async () => {
     "0033_p5_suspended_invites_effective_access.sql",
   ]) await db.exec(readFileSync(`drizzle/migrations/${migration}`, "utf8"));
   await db.exec(`
+    -- Test the resolver's call contract with scoped synthetic evidence.
+    CREATE TABLE private.test_directory_feature_limit (
+      business_id uuid, feature_key text, limit_value integer NOT NULL, expires_at timestamptz NOT NULL,
+      PRIMARY KEY (business_id, feature_key)
+    );
+    CREATE FUNCTION public.business_entitlement_int(_business_id uuid, _key text, _fallback integer)
+    RETURNS integer LANGUAGE sql STABLE AS $$
+      SELECT coalesce((SELECT limit_value FROM private.test_directory_feature_limit
+        WHERE business_id = _business_id AND feature_key = _key AND expires_at > now()), _fallback)
+    $$;
     INSERT INTO auth.users(id,email,email_confirmed_at) SELECT u, u::text||'@example.test', now()
       FROM unnest(ARRAY['${owner}', '${delegate}', '${otherOwner}', '${analyst}']::uuid[]) AS u;
     INSERT INTO public.profiles(user_id) SELECT id FROM auth.users;
@@ -72,6 +92,7 @@ beforeAll(async () => {
       ('${listing}','Business A','a','test','${owner}','Starting description','private@example.test','private-media-reference'),
       ('${otherListing}','Business B','b','test','${otherOwner}',NULL,NULL,NULL);
   `);
+  await db.query('UPDATE public.businesses SET hours=$2 WHERE id=$1', [listing, JSON.stringify(legacyHours)]);
   await db.exec(readFileSync("scripts/staging/p6_directory_listing_access.sql", "utf8"));
 }, 30000);
 
@@ -93,6 +114,7 @@ it("grants the invited editor only the permitted listing operations and revokes 
     await invite(delegate, "content_editor");
     await invite(analyst, "analyst");
     const before = await read(delegate);
+    expect(before.hours).toEqual(projectedHours);
     await expect(read(analyst)).rejects.toMatchObject({ code: "42501" });
     await expect(read(otherOwner)).rejects.toMatchObject({ code: "42501" });
     await expect(read(delegate, otherListing)).rejects.toMatchObject({ code: "42501" });
@@ -126,11 +148,60 @@ it("grants the invited editor only the permitted listing operations and revokes 
   }
 });
 
+it('projects only normalized legacy weekdays on both read and edit responses without rewriting stored hours', async () => {
+  const before = await read(otherOwner, otherListing);
+  try {
+    for (const malformed of [null, ['9:00 AM - 5:00 PM'], 'Closed', 42]) {
+      await db.query('UPDATE public.businesses SET hours=$2 WHERE id=$1', [otherListing, JSON.stringify(malformed)]);
+      expect((await read(otherOwner, otherListing)).hours).toEqual({});
+    }
+    await db.query('UPDATE public.businesses SET hours=$2 WHERE id=$1', [otherListing, JSON.stringify(legacyHours)]);
+    const loaded = await read(otherOwner, otherListing);
+    expect(loaded.hours).toEqual(projectedHours);
+    await expect(update(otherOwner, otherListing, loaded.revision, {
+      hours: { monday: '9:00 AM - 5:00 PM', tuesday: null },
+    })).rejects.toMatchObject({ code: '22023' });
+    const saved = await update(otherOwner, otherListing, loaded.revision, { description: 'Hours were projected' });
+    expect(saved.hours).toEqual(projectedHours);
+    const { rows } = await db.query('SELECT hours FROM public.businesses WHERE id=$1', [otherListing]);
+    expect(rows).toEqual([{ hours: legacyHours }]);
+  } finally {
+    await db.query('UPDATE public.businesses SET hours=$2, description=$3 WHERE id=$1',
+      [otherListing, JSON.stringify(before.hours), before.description]);
+  }
+});
+
+it('enforces current description limits for the exact business and feature, with an absolute cap', async () => {
+  await db.query(`INSERT INTO private.test_directory_feature_limit VALUES
+    ($1, 'profile.description_limit', 1200, now() + interval '1 day'),
+    ($2, 'profile.description_limit', 3000, now() - interval '1 day'),
+    ($2, 'profile.unrelated_limit', 3000, now() + interval '1 day')`, [listing, otherListing]);
+  try {
+    const entitled = await read(owner);
+    const free = await read(otherOwner, otherListing);
+    await expect(update(owner, listing, entitled.revision, { description: 'a'.repeat(1201) }))
+      .rejects.toMatchObject({ code: '23514' });
+    const saved = await update(owner, listing, entitled.revision, { description: 'a'.repeat(1200) });
+    expect(saved.description).toHaveLength(1200);
+    await expect(update(otherOwner, otherListing, free.revision, { description: 'a'.repeat(801) }))
+      .rejects.toMatchObject({ code: '23514' });
+    expect(await read(otherOwner, otherListing)).toEqual(free);
+
+    await db.query("UPDATE private.test_directory_feature_limit SET limit_value=5000 WHERE business_id=$1 AND feature_key='profile.description_limit'", [listing]);
+    await expect(update(owner, listing, saved.revision, { description: 'a'.repeat(4001) }))
+      .rejects.toMatchObject({ code: '23514' });
+    expect(await read(owner)).toEqual(saved);
+  } finally {
+    await db.exec('DELETE FROM private.test_directory_feature_limit');
+  }
+});
+
 it("does not expose the public adapters to anonymous callers or the private helpers to browser roles", async () => {
   const { rows } = await db.query(`SELECT
     has_function_privilege('anon','public.directory_listing_read_v1(uuid)','execute') AS anonymous_read,
     has_function_privilege('anon','public.directory_listing_update_v1(uuid,timestamptz,jsonb)','execute') AS anonymous_write,
     has_function_privilege('authenticated','private.directory_listing_require_editor_v1(uuid,public.businesses)','execute') AS private_authority,
+    has_function_privilege('authenticated','private.directory_listing_normalize_day_hours_v1(jsonb)','execute') AS private_hours,
     private.identity_flag('professional_workspaces') AS professional_enabled`);
-  expect(rows).toEqual([{ anonymous_read: false, anonymous_write: false, private_authority: false, professional_enabled: false }]);
+  expect(rows).toEqual([{ anonymous_read: false, anonymous_write: false, private_authority: false, private_hours: false, professional_enabled: false }]);
 });
