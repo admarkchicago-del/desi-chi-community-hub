@@ -14220,6 +14220,14 @@ export type Database = {
         }[]
       }
       directory_commercial_snapshot: { Args: { _days?: number }; Returns: Json }
+      directory_listing_read_v1: {
+        Args: { _business_id: string }
+        Returns: Json
+      }
+      directory_listing_update_v1: {
+        Args: { _business_id: string; _expected_revision: string; _patch: Json }
+        Returns: Json
+      }
       directory_location_suggest: {
         Args: { _limit?: number; _q: string }
         Returns: {
