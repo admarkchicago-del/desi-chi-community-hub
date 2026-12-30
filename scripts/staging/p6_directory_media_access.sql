@@ -53,9 +53,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- Serialize new reservations with other attachments and legacy gallery writes.
+  -- Normal writers take the listing lock first. A direct write that already
+  -- holds the asset lock must return a lock conflict instead of waiting here.
   SELECT pg_catalog.to_jsonb(b.gallery) INTO listing_gallery
-  FROM public.businesses b WHERE b.id = NEW.source_record_id FOR NO KEY UPDATE;
+  FROM public.businesses b WHERE b.id = NEW.source_record_id FOR NO KEY UPDATE NOWAIT;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Directory listing unavailable' USING ERRCODE = '42501';
   END IF;
@@ -129,6 +130,33 @@ BEGIN
   RETURN _asset;
 END;
 $function$;
+
+-- Staff approval compares the same snapshot used to prepare variants. Take
+-- the listing lock before the UPDATE takes the asset lock, as replacement does.
+CREATE FUNCTION public.directory_media_approve_v1(
+  _asset uuid, _record uuid, _role text, _version integer, _moderation text,
+  _processing text, _variants jsonb, _approved_variants jsonb
+) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $function$
+BEGIN
+  IF _record IS NOT NULL THEN
+    PERFORM id FROM public.businesses WHERE id = _record FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RETURN false; END IF;
+  END IF;
+
+  UPDATE public.media_assets SET moderation_state = 'approved', processing_state = 'ready', variants = _approved_variants
+  WHERE id = _asset AND contract_version = 1 AND source_module = 'directory'
+    AND media_role = _role AND media_role IN ('cover', 'gallery')
+    AND source_record_id IS NOT DISTINCT FROM _record AND removed_at IS NULL
+    AND asset_version = _version AND moderation_state = _moderation
+    AND processing_state = _processing AND variants = _variants;
+  RETURN FOUND;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.directory_media_approve_v1(uuid,uuid,text,integer,text,text,jsonb,jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.directory_media_approve_v1(uuid,uuid,text,integer,text,text,jsonb,jsonb)
+  TO service_role;
 
 REVOKE ALL ON FUNCTION private.directory_gallery_usage_v1(uuid,jsonb),
   private.directory_attachment_entitlements_v1(), private.directory_legacy_gallery_entitlements_v1()

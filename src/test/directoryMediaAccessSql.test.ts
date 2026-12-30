@@ -1,5 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import postgres from 'postgres';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 const db = new PGlite();
@@ -12,30 +14,36 @@ const otherListing = '20000000-0000-4000-8000-000000000002';
 const reel = '20000000-0000-4000-8000-000000000003';
 const freeListing = '20000000-0000-4000-8000-000000000004';
 
-beforeAll(async () => {
+async function installFixture(exec: (sql: string) => Promise<unknown>) {
   const mediaContract = readFileSync('src/test/fixtures/source-journal-91319945/0014_shared_media_contract_v1.sql', 'utf8');
   const nativeFunctions = mediaContract.split(/\r?\n/).filter(line =>
     line.startsWith('CREATE OR REPLACE FUNCTION public.media_can_manage_record_v1(')
     || line.startsWith('CREATE OR REPLACE FUNCTION public.media_attach_v1('),
   );
   expect(nativeFunctions).toHaveLength(2);
-  await db.exec(`
-    create role anon;
-    create role authenticated;
-    create role service_role;
+  await exec(`
+    do $$begin
+      if not exists (select 1 from pg_roles where rolname='anon') then create role anon; end if;
+      if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated; end if;
+      if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role bypassrls; end if;
+    end$$;
     create schema auth;
     create schema private;
     create schema storage;
     create function auth.uid() returns uuid language sql stable as
       $$select nullif(current_setting('test.uid', true), '')::uuid$$;
     create function is_admin_user(uuid) returns boolean language sql stable as $$select $1 = '${staff}'$$;
-    create table businesses(id uuid primary key, owner_id uuid, status text, gallery jsonb default '[]');
+    create table businesses(id uuid primary key, owner_id uuid, status text, gallery jsonb default '[]',
+      cover_image text, logo text, updated_at timestamptz default now());
     create table reels(id uuid primary key, user_id uuid);
     create table media_assets(
       id uuid primary key default gen_random_uuid(), uploaded_by uuid, contract_version integer default 1,
       source_module text default 'directory', source_record_id uuid, media_role text,
-      removed_at timestamptz, moderation_state text default 'pending', intent_expires_at timestamptz, updated_at timestamptz
+      removed_at timestamptz, moderation_state text default 'pending', intent_expires_at timestamptz, updated_at timestamptz,
+      asset_version integer default 1, processing_state text default 'uploaded', variants jsonb default '{}'
     );
+    create table admin_audit_log(actor_id uuid, action text, module text, record_table text, record_id text, diff jsonb);
+    grant select, update on businesses, media_assets to service_role;
     create table private.fixture_entitlements(business_id uuid primary key, gallery_limit integer, cover boolean);
     create function business_entitlement_int(_business uuid, _feature text, _fallback integer)
     returns integer language sql stable as $$
@@ -75,8 +83,10 @@ beforeAll(async () => {
       ('${listing}/unlisted.png', 'business-media'), ('${otherListing}/draft.png', 'business-media'),
       ('public.png', 'unrelated');
   `);
-  await db.exec(readFileSync('scripts/staging/p6_directory_media_access.sql', 'utf8'));
-});
+  await exec(readFileSync('scripts/staging/p6_directory_media_access.sql', 'utf8'));
+}
+
+beforeAll(() => installFixture(sql => db.exec(sql)));
 
 afterAll(() => db.close());
 
@@ -197,3 +207,100 @@ it('leaves Directory logos and other modules on their existing authorization pat
   await expect(attach(logo, otherListing)).rejects.toThrow('Not authorized to attach this asset');
   expect(await attachedTo(logo)).toBe(listing);
 });
+
+it('scopes staff approval to the service role and the exact attachment snapshot', async () => {
+  const asset = await createAsset('gallery');
+  const approve = `select directory_media_approve_v1($1,$2,'gallery',1,'pending','uploaded','{}','{}') as approved`;
+  await expect(asViewer('authenticated', staff, approve, [asset, null])).rejects.toMatchObject({ code: '42501' });
+  await expect(asViewer('anon', '', approve, [asset, null])).rejects.toMatchObject({ code: '42501' });
+  await db.transaction(async tx => {
+    await tx.exec('set local role service_role');
+    expect((await tx.query(approve, [asset, listing])).rows).toEqual([{ approved: false }]);
+    expect((await tx.query(approve, [asset, null])).rows).toEqual([{ approved: true }]);
+    expect((await tx.query(approve, [asset, null])).rows).toEqual([{ approved: false }]);
+  });
+});
+
+// Point DIRECTORY_MEDIA_LOCK_TEST_URL at a disposable loopback PostgreSQL
+// instance. This test creates and drops its own database on that instance.
+const lockTestUrl = process.env.DIRECTORY_MEDIA_LOCK_TEST_URL;
+it.skipIf(!lockTestUrl)('staff replacement and reapproval serialize across two PostgreSQL sessions', async () => {
+  const url = new URL(lockTestUrl!);
+  expect(['localhost', '127.0.0.1', '[::1]']).toContain(url.hostname);
+  expect(url.search).toBe('');
+  const database = `directory_media_${randomUUID().replace(/-/g, '')}`;
+  const control = postgres(url.toString(), { max: 1 });
+  url.pathname = `/${database}`;
+  const staffSession = postgres(url.toString(), { max: 1 });
+  const reviewSession = postgres(url.toString(), { max: 1 });
+  let created = false;
+  const rejected = '30000000-0000-4000-8000-000000000001';
+  const replacement = '30000000-0000-4000-8000-000000000002';
+  const ready = {
+    card_landscape: { path: 'approved/card.png', version: 1 },
+    social_share: { path: 'approved/social.png', version: 1 },
+  };
+  try {
+    await control`create database ${control(database)}`;
+    created = true;
+    await installFixture(sql => staffSession.unsafe(sql));
+    await staffSession.unsafe(readFileSync(
+      'src/test/fixtures/source-journal-91319945/0032_directory_replacement_null_contract_guard.sql', 'utf8',
+    ));
+    await staffSession`insert into private.fixture_entitlements values (${otherListing}, 5, true)`;
+    await staffSession`insert into media_assets(id, source_record_id, media_role, moderation_state, processing_state, variants)
+      values (${rejected}, ${otherListing}, 'cover', 'rejected', 'ready', ${staffSession.json(ready)}),
+      (${replacement}, ${otherListing}, 'cover', 'approved', 'ready', ${staffSession.json(ready)})`;
+    const [{ revision }] = await staffSession`update businesses set cover_image=${`media-asset:${rejected}`}
+      where id=${otherListing} returning updated_at::text as revision`;
+    const [{ pid: reviewerPid }] = await reviewSession`select pg_backend_pid() as pid`;
+    let review: Promise<boolean> | undefined;
+    try {
+      await staffSession.begin(async tx => {
+        await tx`set local lock_timeout='2s'`;
+        const [{ pid: staffPid }] = await tx`select pg_backend_pid() as pid`;
+        expect(staffPid).not.toBe(reviewerPid);
+        await tx`select id from businesses where id=${otherListing} for update`;
+        await expect(reviewSession.begin(async reviewer => {
+          await reviewer`set local statement_timeout='1s'`;
+          await reviewer`set local role service_role`;
+          await reviewer`update media_assets set moderation_state='approved' where id=${rejected}`;
+        })).rejects.toMatchObject({ code: '55P03' });
+
+        review = reviewSession.begin(async reviewer => {
+          await reviewer`set local statement_timeout='8s'`;
+          await reviewer`set local role service_role`;
+          const [{ approved }] = await reviewer`select directory_media_approve_v1(${rejected},${otherListing},
+            'cover',1,'rejected','ready',${reviewer.json(ready)},${reviewer.json(ready)}) as approved`;
+          return approved;
+        });
+        // Mark early failure handled while the staff transaction is open.
+        void review.catch(() => undefined);
+        await expect.poll(async () => {
+          const [{ blockers }] = await tx`select pg_blocking_pids(${reviewerPid}) as blockers`;
+          return blockers;
+        }, { timeout: 3000 }).toContain(staffPid);
+
+        await tx`set local role authenticated`;
+        await tx`select set_config('test.uid', ${staff}, true)`;
+        const [{ listing: result }] = await tx`select admin_directory_assign_replacement_v1(${otherListing},'cover',
+          ${replacement},1,${revision}::timestamptz,'draft',${`media-asset:${rejected}`}) as listing`;
+        expect(result.cover_image).toBe(`media-asset:${replacement}`);
+      });
+      await expect(review).resolves.toBe(true);
+      expect(await staffSession`select cover_image from businesses where id=${otherListing}`)
+        .toEqual([{ cover_image: `media-asset:${replacement}` }]);
+      expect(await staffSession`select moderation_state from media_assets where id=${rejected}`)
+        .toEqual([{ moderation_state: 'approved' }]);
+    } finally {
+      await review?.catch(() => undefined);
+    }
+  } finally {
+    await Promise.all([staffSession.end(), reviewSession.end()]);
+    try {
+      if (created) await control`drop database ${control(database)}`;
+    } finally {
+      await control.end();
+    }
+  }
+}, 20000);

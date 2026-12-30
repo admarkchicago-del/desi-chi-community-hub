@@ -61,11 +61,28 @@ Deno.serve(async req=>{
  if(b.action==='review'&&b.decision==='rejected'){const {error}=await service.from('media_assets').update({moderation_state:'rejected'}).eq('id',a.id).eq('asset_version',a.asset_version).is('removed_at',null);if(error)throw error;return reply({message:'Image rejected; previous approved media remains available.'});}
  if(b.action==='process'||b.action==='review'){
   if(!staff)return reply({error:'Editorial media processing permission required'},403);
+  const directoryApproval = (a.source_module === 'directory' && ['cover', 'gallery'].includes(a.media_role));
+  const saveDirectoryApproval = (variants: Record<string, unknown>) => service.rpc('directory_media_approve_v1', {
+    _asset: a.id, _record: a.source_record_id, _role: a.media_role, _version: a.asset_version,
+    _moderation: a.moderation_state, _processing: a.processing_state, _variants: a.variants, _approved_variants: variants,
+  });
+  const approvalConflict = () => reply({error:'Image changed during review; refresh before retrying'},409);
+  const approvalError = (error: { code: string; message: string }) => {
+    if (error.code === '23514') return reply({error: error.message}, 422);
+    if (error.code === '55P03') return approvalConflict();
+    throw error;
+  };
   const names=variantNames(a.media_role,a.source_module);
   if(reusableVariants(a.variants,names,a.asset_version,a.processing_state)){
    if(b.action==='review'){
-    const {data:updated,error}=await service.from('media_assets').update({moderation_state:'approved'}).eq('id',a.id).eq('asset_version',a.asset_version).eq('moderation_state',a.moderation_state).eq('processing_state','ready').eq('variants',JSON.stringify(a.variants)).is('removed_at',null).select('id');
-    if(error)throw error;if(!updated?.length)return reply({error:'Image changed during review; refresh before retrying'},409);
+    if (directoryApproval) {
+      const { data: approved, error } = await saveDirectoryApproval(a.variants);
+      if (error) return approvalError(error);
+      if (!approved) return approvalConflict();
+    } else {
+      const {data:updated,error}=await service.from('media_assets').update({moderation_state:'approved'}).eq('id',a.id).eq('asset_version',a.asset_version).eq('moderation_state',a.moderation_state).eq('processing_state','ready').eq('variants',JSON.stringify(a.variants)).is('removed_at',null).select('id');
+      if(error)throw error;if(!updated?.length)return approvalConflict();
+    }
    }
    return reply({message:b.action==='review'?'Prepared variants approved; public display still requires an eligible record.':'Private variants already prepared.',variants:a.variants});
   }
@@ -81,8 +98,18 @@ Deno.serve(async req=>{
   const complete=completeVariants(variants,names,a.asset_version);
   // CAS the full snapshot: concurrent prepare/reject/manual-framing/removal cannot
   // overwrite another step or resurrect approval. Only the final step may approve.
-  const {data:updated,error}=await service.from('media_assets').update({variants,processing_state:complete?'ready':'uploaded',...(complete&&b.action==='review'?{moderation_state:'approved'}:{})}).eq('id',a.id).eq('asset_version',a.asset_version).eq('moderation_state',a.moderation_state).eq('processing_state',a.processing_state).eq('variants',JSON.stringify(a.variants)).is('removed_at',null).select('id');
-  if(error||!updated?.length){if(uploadedPath)await service.storage.from('media').remove([uploadedPath]);if(error)throw error;return reply({error:'Image changed during processing; refresh before retrying'},409);}
+  const approving = complete && b.action === 'review';
+  if (approving && directoryApproval) {
+    const { data: approved, error } = await saveDirectoryApproval(variants);
+    if (error || !approved) {
+      if (uploadedPath) await service.storage.from('media').remove([uploadedPath]);
+      if (error) return approvalError(error);
+      return approvalConflict();
+    }
+  } else {
+    const {data:updated,error}=await service.from('media_assets').update({variants,processing_state:complete?'ready':'uploaded',...(approving?{moderation_state:'approved'}:{})}).eq('id',a.id).eq('asset_version',a.asset_version).eq('moderation_state',a.moderation_state).eq('processing_state',a.processing_state).eq('variants',JSON.stringify(a.variants)).is('removed_at',null).select('id');
+    if(error||!updated?.length){if(uploadedPath)await service.storage.from('media').remove([uploadedPath]);if(error)throw error;return reply({error:'Image changed during processing; refresh before retrying'},409);}
+  }
   const remaining=names.filter(name=>!completeVariants(variants,[name],a.asset_version)).length;
   return reply({message:complete?(b.action==='review'?'Approved variants prepared; public display still requires an eligible record.':'Private variants prepared.'):'Private preview step saved; image approval is not complete.',variants,...(!complete?{continue_processing:true,remaining}:{})},complete?200:202);
  }
