@@ -117,13 +117,25 @@ const PostListing = () => {
 
       // Persist cleared or replaced references on the existing listing after attachment succeeds.
       const patch: Partial<typeof media> = {};
-      if (media.cover_image !== listing.cover_image) patch.cover_image = media.cover_image;
-      if (media.logo !== listing.logo) patch.logo = media.logo;
-      if (Object.keys(patch).length) {
-        const { data, error } = await supabase.from("businesses").update(patch)
-          .eq("id", listing.id).select(SAVED_LISTING_COLUMNS).single();
+      const changedSlots = (["cover_image", "logo"] as const).filter(slot => media[slot] !== listing[slot]);
+      if (changedSlots.length) {
+        for (const slot of changedSlots) patch[slot] = media[slot];
+        let update = supabase.from("businesses").update(patch).eq("id", listing.id);
+        // Compare the saved values in the UPDATE so a concurrent replacement wins.
+        for (const slot of changedSlots) {
+          const previous = listing[slot];
+          update = previous === null ? update.is(slot, null) : update.eq(slot, previous);
+        }
+        const { data, error } = await update.select(SAVED_LISTING_COLUMNS).maybeSingle();
         if (error) throw new Error(error.message);
-        if (!data || data.cover_image !== media.cover_image || data.logo !== media.logo) {
+        if (!data) {
+          const listingUrl = `/directory/${listing.slug}`;
+          toast.error("This listing changed while you were retrying. Open the saved listing to see its current images.", {
+            action: { label: "Open listing", onClick: () => navigate(listingUrl) },
+          });
+          return;
+        }
+        if (changedSlots.some(slot => data[slot] !== media[slot])) {
           throw new Error("The listing was saved, but the image changes could not be confirmed.");
         }
       }

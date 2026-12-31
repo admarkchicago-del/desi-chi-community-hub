@@ -33,14 +33,22 @@ vi.mock('@/components/media/MediaUploadField', () => ({
   </> : <button type="button" onClick={() => onChange('media-asset:logo')}>Choose logo</button>,
 }));
 
-const savedListing = { id: 'listing', slug: 'sample-business', cover_image: 'media-asset:denied-cover', logo: 'media-asset:logo' };
-const replyWith = (data: typeof savedListing | (Omit<typeof savedListing, 'cover_image'> & { cover_image: null }) | null, error?: { message: string }) => ({
-  select: () => ({ single: async () => ({ data, error }) }),
-});
+type Listing = { id: string; slug: string; cover_image: string | null; logo: string | null };
+const savedListing: Listing = { id: 'listing', slug: 'sample-business', cover_image: 'media-asset:denied-cover', logo: 'media-asset:logo' };
+
+function updateQuery(execute: (conditions: Partial<Listing>) => { data: Listing | null; error?: { message: string } }) {
+  const conditions: Partial<Listing> = {};
+  const query = {
+    eq: vi.fn((column: keyof Listing, value: string) => { conditions[column] = value; return query; }),
+    is: vi.fn((column: 'cover_image' | 'logo', value: null) => { conditions[column] = value; return query; }),
+    select: () => ({ maybeSingle: async () => execute(conditions) }),
+  };
+  return query;
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.insert.mockReturnValue(replyWith(savedListing));
+  mocks.insert.mockReturnValue({ select: () => ({ single: async () => ({ data: savedListing }) }) });
   mocks.attach.mockImplementation(async (ref: string) => {
     if (ref === savedListing.cover_image) throw new Error('A cover image is not included in your current plan');
   });
@@ -60,21 +68,22 @@ async function submitDeniedCover() {
 
 it('clears a denied cover on the saved listing and preserves the logo when the owner submits again', async () => {
   await submitDeniedCover();
-  const eq = vi.fn().mockReturnValue(replyWith({ ...savedListing, cover_image: null }));
-  mocks.update.mockReturnValue({ eq });
+  const query = updateQuery(() => ({ data: { ...savedListing, cover_image: null } }));
+  mocks.update.mockReturnValue(query);
   fireEvent.click(screen.getByRole('button', { name: 'Remove cover' }));
   fireEvent.click(screen.getByRole('button', { name: 'Submit listing' }));
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/directory/sample-business'));
   expect(mocks.update).toHaveBeenCalledWith({ cover_image: null });
-  expect(eq).toHaveBeenCalledWith('id', 'listing');
+  expect(query.eq).toHaveBeenCalledWith('id', 'listing');
+  expect(query.eq).toHaveBeenCalledWith('cover_image', savedListing.cover_image);
   expect(mocks.insert).toHaveBeenCalledTimes(1);
 });
 
 it('persists a replacement cover only after attaching it and waits for a confirmed update before leaving', async () => {
   await submitDeniedCover();
   const replacement = 'media-asset:replacement-cover';
-  mocks.update.mockReturnValueOnce({ eq: () => replyWith(null, { message: 'Try saving again' }) })
-    .mockReturnValueOnce({ eq: () => replyWith({ ...savedListing, cover_image: replacement }) });
+  mocks.update.mockReturnValueOnce(updateQuery(() => ({ data: null, error: { message: 'Try saving again' } })))
+    .mockReturnValueOnce(updateQuery(() => ({ data: { ...savedListing, cover_image: replacement } })));
   fireEvent.click(screen.getByRole('button', { name: 'Choose replacement' }));
   fireEvent.click(screen.getByRole('button', { name: 'Submit listing' }));
   await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('Try saving again'));
@@ -86,4 +95,36 @@ it('persists a replacement cover only after attaching it and waits for a confirm
   fireEvent.click(screen.getByRole('button', { name: 'Submit listing' }));
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/directory/sample-business'));
   expect(mocks.insert).toHaveBeenCalledTimes(1);
+});
+
+it('preserves a staff-assigned cover when the stale owner retries without the denied cover', async () => {
+  await submitDeniedCover();
+  const staffCover = 'media-asset:staff-replacement';
+  let storedListing = { ...savedListing };
+  const execute = vi.fn();
+  mocks.update.mockImplementation((patch: Partial<Listing>) => updateQuery(conditions => {
+    execute();
+    if (!Object.entries(conditions).every(([column, expected]) => storedListing[column as keyof Listing] === expected)) {
+      return { data: null };
+    }
+    storedListing = { ...storedListing, ...patch };
+    return { data: storedListing };
+  }));
+
+  storedListing.cover_image = staffCover;
+  fireEvent.click(screen.getByRole('button', { name: 'Remove cover' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Submit listing' }));
+  await waitFor(() => expect(mocks.error).toHaveBeenLastCalledWith(
+    'This listing changed while you were retrying. Open the saved listing to see its current images.',
+    { action: { label: 'Open listing', onClick: expect.any(Function) } },
+  ));
+
+  expect(execute).toHaveBeenCalledOnce();
+  expect(storedListing.cover_image).toBe(staffCover);
+  expect(mocks.update).toHaveBeenCalledWith({ cover_image: null });
+  expect(mocks.insert).toHaveBeenCalledTimes(1);
+  expect(mocks.success).not.toHaveBeenCalled();
+  expect(mocks.navigate).not.toHaveBeenCalled();
+  mocks.error.mock.lastCall![1].action.onClick();
+  expect(mocks.navigate).toHaveBeenCalledWith('/directory/sample-business');
 });
