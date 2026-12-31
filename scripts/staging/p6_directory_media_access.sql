@@ -131,21 +131,65 @@ BEGIN
 END;
 $function$;
 
+-- Keep the native module and publication checks. A Directory owner may retain
+-- an approved cover already assigned to this exact listing without owning its upload.
+CREATE OR REPLACE FUNCTION public.media_reference_guard_v1()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $function$
+DECLARE
+  module text;
+  field text;
+  ref text;
+  a public.media_assets;
+  is_public boolean;
+  retained_cover boolean;
+BEGIN
+  module := CASE TG_TABLE_NAME WHEN 'businesses' THEN 'directory' WHEN 'news_articles' THEN 'news'
+    WHEN 'events' THEN 'events' WHEN 'videos' THEN 'tv' WHEN 'employers' THEN 'jobs' ELSE NULL END;
+  is_public := coalesce(to_jsonb(NEW)->>'status', '') IN ('approved', 'published');
+
+  FOREACH field IN ARRAY ARRAY['cover_image', 'logo', 'thumbnail'] LOOP
+    ref := to_jsonb(NEW)->>field;
+    IF ref LIKE 'media-asset:%' THEN
+      SELECT * INTO a FROM public.media_assets WHERE id = substring(ref FROM 13)::uuid;
+      retained_cover := false;
+      IF TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'businesses' AND TG_OP = 'UPDATE' AND field = 'cover_image' THEN
+        retained_cover := coalesce(NEW.owner_id = auth.uid() AND OLD.owner_id = NEW.owner_id AND OLD.cover_image = ref
+          AND a.contract_version = 1 AND a.source_module = 'directory' AND a.media_role = 'cover'
+          AND a.source_record_id = NEW.id AND a.moderation_state = 'approved' AND a.processing_state = 'ready', false);
+      END IF;
+      IF a.id IS NULL OR a.contract_version <> 1 OR a.removed_at IS NOT NULL OR a.source_module <> module
+         OR (auth.uid() IS NOT NULL AND NOT public.is_admin_user(auth.uid())
+             AND a.uploaded_by IS DISTINCT FROM auth.uid() AND NOT retained_cover)
+         OR (a.source_record_id IS NOT NULL AND a.source_record_id <> NEW.id) THEN
+        RAISE EXCEPTION 'Invalid or cross-owner media reference';
+      END IF;
+      IF is_public AND (a.moderation_state <> 'approved' OR a.processing_state <> 'ready'
+                        OR NOT a.variants ? CASE WHEN field = 'logo' THEN 'logo_square' ELSE 'social_share' END) THEN
+        RAISE EXCEPTION 'Approved media variants required before publication';
+      END IF;
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END;
+$function$;
+
 -- Reject stale submissions before an attachment can become eligible for display.
 -- Listing ownership and normal table policies still apply to the mutation.
 CREATE FUNCTION public.directory_listing_submit_media_v1(
   _listing uuid, _expected_cover text, _expected_logo text, _cover text, _logo text
 ) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $function$
 DECLARE
-  listing public.businesses;
+  saved_cover text;
+  saved_logo text;
   slot record;
   asset_id uuid;
 BEGIN
-  SELECT * INTO listing FROM public.businesses WHERE id = _listing AND owner_id = auth.uid() FOR NO KEY UPDATE;
+  SELECT cover_image, logo INTO saved_cover, saved_logo
+  FROM public.businesses WHERE id = _listing AND owner_id = auth.uid() FOR NO KEY UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Directory listing unavailable' USING ERRCODE = '42501';
   END IF;
-  IF listing.cover_image IS DISTINCT FROM _expected_cover OR listing.logo IS DISTINCT FROM _expected_logo THEN
+  IF saved_cover IS DISTINCT FROM _expected_cover OR saved_logo IS DISTINCT FROM _expected_logo THEN
     RETURN false;
   END IF;
 
@@ -155,6 +199,13 @@ BEGIN
         RAISE EXCEPTION 'Invalid Directory image reference' USING ERRCODE = '22023';
       END IF;
       asset_id := pg_catalog.substr(slot.reference, 13)::uuid;
+      -- Leave an unchanged cover in place on a logo edit or its retry. An owner
+      -- upload that still needs its first attachment must use the normal path.
+      IF slot.role = 'cover' AND slot.reference = saved_cover
+         AND NOT EXISTS (SELECT 1 FROM public.media_assets
+           WHERE id = asset_id AND uploaded_by = auth.uid() AND source_record_id IS NULL) THEN
+        CONTINUE;
+      END IF;
       IF NOT EXISTS (SELECT 1 FROM public.media_assets
         WHERE id = asset_id AND source_module = 'directory' AND media_role = slot.role) THEN
         RAISE EXCEPTION 'Directory image unavailable for this slot' USING ERRCODE = '42501';
@@ -163,10 +214,10 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF listing.cover_image IS DISTINCT FROM _cover OR listing.logo IS DISTINCT FROM _logo THEN
+  IF saved_cover IS DISTINCT FROM _cover OR saved_logo IS DISTINCT FROM _logo THEN
     UPDATE public.businesses SET cover_image = _cover, logo = _logo WHERE id = _listing
-      RETURNING * INTO listing;
-    IF NOT FOUND OR listing.cover_image IS DISTINCT FROM _cover OR listing.logo IS DISTINCT FROM _logo THEN
+      RETURNING cover_image, logo INTO saved_cover, saved_logo;
+    IF NOT FOUND OR saved_cover IS DISTINCT FROM _cover OR saved_logo IS DISTINCT FROM _logo THEN
       RAISE EXCEPTION 'The listing image changes could not be confirmed';
     END IF;
   END IF;
