@@ -12,7 +12,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import MediaUploadField from "@/components/media/MediaUploadField";
-import { attachMedia } from "@/lib/media/client";
 import { useAuth } from "@/hooks/useAuth";
 
 const CATEGORIES = [
@@ -33,10 +32,13 @@ const PLANS = ["free", "featured", "premium"] as const;
 const slugify = (s: string) =>
   s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80);
 
+const SAVED_LISTING_COLUMNS = "id,slug,cover_image,logo";
+type SavedListing = { id: string; slug: string; cover_image: string | null; logo: string | null };
+
 const PostListing = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const [savedRecord,setSavedRecord]=useState<{id:string;slug:string}|null>(null);
+  const [savedRecord, setSavedRecord] = useState<SavedListing | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -69,52 +71,69 @@ const PostListing = () => {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || saving) return;
     if (!form.name || !form.category) {
       return toast.error("Business name and category are required");
     }
     const slug = form.slug ? slugify(form.slug) : slugify(form.name);
     if (!slug) return toast.error("Please enter a valid name or slug");
 
-    if(savedRecord){setSaving(true);try{await Promise.all([attachMedia(form.cover_image,savedRecord.id),attachMedia(form.logo,savedRecord.id)]);navigate(`/directory/${savedRecord.slug}`);}catch(e){toast.error(e instanceof Error?e.message:"Media attachment needs retry");}finally{setSaving(false);}return;}
     setSaving(true);
-    const tags = form.tags.split(",").map((t) => t.trim()).filter(Boolean);
-    const { data, error } = await supabase
-      .from("businesses")
-      .insert({
-        owner_id: user.id,
-        name: form.name,
-        slug,
-        category: form.category,
-        subcategory: form.subcategory || null,
-        description: form.description || null,
-        address: form.address || null,
-        city: form.city || null,
-        neighborhood: form.neighborhood || null,
-        state: form.state || null,
-        zip: form.zip || null,
-        phone: form.phone || null,
-        email: form.email || null,
-        website: form.website || null,
-        cover_image: form.cover_image || null,
-        logo: form.logo || null,
-        plan: form.plan,
-        tags,
-        status: "pending_review",
-      })
-      .select("id,slug")
-      .single();
-    setSaving(false);
+    try {
+      const media = { cover_image: form.cover_image || null, logo: form.logo || null };
+      let listing = savedRecord;
+      if (!listing) {
+        const { data, error } = await supabase.from("businesses").insert({
+          owner_id: user.id,
+          name: form.name,
+          slug,
+          category: form.category,
+          subcategory: form.subcategory || null,
+          description: form.description || null,
+          address: form.address || null,
+          city: form.city || null,
+          neighborhood: form.neighborhood || null,
+          state: form.state || null,
+          zip: form.zip || null,
+          phone: form.phone || null,
+          email: form.email || null,
+          website: form.website || null,
+          ...media,
+          plan: form.plan,
+          tags: form.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
+          status: "pending_review",
+        }).select(SAVED_LISTING_COLUMNS).single();
+        if (error) {
+          toast.error(error.code === "23505" ? "That slug is already taken — try a different one." : error.message);
+          return;
+        }
+        if (!data) return;
+        listing = data;
+        setSavedRecord(data);
+      }
 
-    if (error) {
-      if (error.code === "23505") return toast.error("That slug is already taken — try a different one.");
-      return toast.error(error.message);
+      const args = {
+        _listing: listing.id, _expected_cover: listing.cover_image, _expected_logo: listing.logo,
+        _cover: media.cover_image, _logo: media.logo,
+      };
+      const { data, error } = await (supabase.rpc as unknown as (
+        name: "directory_listing_submit_media_v1", params: typeof args,
+      ) => Promise<{ data: boolean | null; error: { message: string } | null }>)("directory_listing_submit_media_v1", args);
+      if (error) throw new Error(error.message);
+      if (data !== true) {
+        const listingUrl = `/directory/${listing.slug}`;
+        toast.error("This listing changed while you were retrying. Open the saved listing to see its current images.", {
+          action: { label: "Open listing", onClick: () => navigate(listingUrl) },
+        });
+        return;
+      }
+      toast.success("Listing submitted! It will appear once approved.");
+      navigate(`/directory/${listing.slug}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Listing saved; media attachment needs retry.");
+    } finally {
+      setSaving(false);
     }
-    if (!data) return;
-    setSavedRecord(data);
-    try { await Promise.all([attachMedia(form.cover_image,data.id),attachMedia(form.logo,data.id)]); } catch (error) { toast.error(error instanceof Error ? error.message : "Listing saved; media attachment needs retry."); return; }
-    toast.success("Listing submitted! It will appear once approved.");
-    navigate(`/directory/${data.slug}`);
   };
 
   if (authLoading || !user) {
