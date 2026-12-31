@@ -131,6 +131,53 @@ BEGIN
 END;
 $function$;
 
+-- Reject stale submissions before an attachment can become eligible for display.
+-- Listing ownership and normal table policies still apply to the mutation.
+CREATE FUNCTION public.directory_listing_submit_media_v1(
+  _listing uuid, _expected_cover text, _expected_logo text, _cover text, _logo text
+) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $function$
+DECLARE
+  listing public.businesses;
+  slot record;
+  asset_id uuid;
+BEGIN
+  SELECT * INTO listing FROM public.businesses WHERE id = _listing AND owner_id = auth.uid() FOR NO KEY UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Directory listing unavailable' USING ERRCODE = '42501';
+  END IF;
+  IF listing.cover_image IS DISTINCT FROM _expected_cover OR listing.logo IS DISTINCT FROM _expected_logo THEN
+    RETURN false;
+  END IF;
+
+  FOR slot IN SELECT * FROM (VALUES ('cover', _cover), ('logo', _logo)) AS slots(role, reference) LOOP
+    IF slot.reference ILIKE 'media-asset:%' THEN
+      IF slot.reference !~* '^media-asset:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN
+        RAISE EXCEPTION 'Invalid Directory image reference' USING ERRCODE = '22023';
+      END IF;
+      asset_id := pg_catalog.substr(slot.reference, 13)::uuid;
+      IF NOT EXISTS (SELECT 1 FROM public.media_assets
+        WHERE id = asset_id AND source_module = 'directory' AND media_role = slot.role) THEN
+        RAISE EXCEPTION 'Directory image unavailable for this slot' USING ERRCODE = '42501';
+      END IF;
+      PERFORM public.media_attach_v1(asset_id, _listing);
+    END IF;
+  END LOOP;
+
+  IF listing.cover_image IS DISTINCT FROM _cover OR listing.logo IS DISTINCT FROM _logo THEN
+    UPDATE public.businesses SET cover_image = _cover, logo = _logo WHERE id = _listing
+      RETURNING * INTO listing;
+    IF NOT FOUND OR listing.cover_image IS DISTINCT FROM _cover OR listing.logo IS DISTINCT FROM _logo THEN
+      RAISE EXCEPTION 'The listing image changes could not be confirmed';
+    END IF;
+  END IF;
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.directory_listing_submit_media_v1(uuid,text,text,text,text)
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.directory_listing_submit_media_v1(uuid,text,text,text,text) TO authenticated;
+
 -- Staff approval compares the same snapshot used to prepare variants. Take
 -- the listing lock before the UPDATE takes the asset lock, as replacement does.
 CREATE FUNCTION public.directory_media_approve_v1(

@@ -12,7 +12,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import MediaUploadField from "@/components/media/MediaUploadField";
-import { attachMedia } from "@/lib/media/client";
 import { useAuth } from "@/hooks/useAuth";
 
 const CATEGORIES = [
@@ -113,31 +112,20 @@ const PostListing = () => {
         setSavedRecord(data);
       }
 
-      await Promise.all([attachMedia(form.cover_image, listing.id), attachMedia(form.logo, listing.id)]);
-
-      // Persist cleared or replaced references on the existing listing after attachment succeeds.
-      const patch: Partial<typeof media> = {};
-      const changedSlots = (["cover_image", "logo"] as const).filter(slot => media[slot] !== listing[slot]);
-      if (changedSlots.length) {
-        for (const slot of changedSlots) patch[slot] = media[slot];
-        let update = supabase.from("businesses").update(patch).eq("id", listing.id);
-        // Compare the saved values in the UPDATE so a concurrent replacement wins.
-        for (const slot of changedSlots) {
-          const previous = listing[slot];
-          update = previous === null ? update.is(slot, null) : update.eq(slot, previous);
-        }
-        const { data, error } = await update.select(SAVED_LISTING_COLUMNS).maybeSingle();
-        if (error) throw new Error(error.message);
-        if (!data) {
-          const listingUrl = `/directory/${listing.slug}`;
-          toast.error("This listing changed while you were retrying. Open the saved listing to see its current images.", {
-            action: { label: "Open listing", onClick: () => navigate(listingUrl) },
-          });
-          return;
-        }
-        if (changedSlots.some(slot => data[slot] !== media[slot])) {
-          throw new Error("The listing was saved, but the image changes could not be confirmed.");
-        }
+      const args = {
+        _listing: listing.id, _expected_cover: listing.cover_image, _expected_logo: listing.logo,
+        _cover: media.cover_image, _logo: media.logo,
+      };
+      const { data, error } = await (supabase.rpc as unknown as (
+        name: "directory_listing_submit_media_v1", params: typeof args,
+      ) => Promise<{ data: boolean | null; error: { message: string } | null }>)("directory_listing_submit_media_v1", args);
+      if (error) throw new Error(error.message);
+      if (data !== true) {
+        const listingUrl = `/directory/${listing.slug}`;
+        toast.error("This listing changed while you were retrying. Open the saved listing to see its current images.", {
+          action: { label: "Open listing", onClick: () => navigate(listingUrl) },
+        });
+        return;
       }
       toast.success("Listing submitted! It will appear once approved.");
       navigate(`/directory/${listing.slug}`);

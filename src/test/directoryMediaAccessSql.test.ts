@@ -40,10 +40,19 @@ async function installFixture(exec: (sql: string) => Promise<unknown>) {
       id uuid primary key default gen_random_uuid(), uploaded_by uuid, contract_version integer default 1,
       source_module text default 'directory', source_record_id uuid, media_role text,
       removed_at timestamptz, moderation_state text default 'pending', intent_expires_at timestamptz, updated_at timestamptz,
-      asset_version integer default 1, processing_state text default 'uploaded', variants jsonb default '{}'
+      asset_version integer default 1, processing_state text default 'uploaded', variants jsonb default '{}',
+      created_at timestamptz default now()
     );
+    create table jobs_qualifying_supply_v(id uuid, employer_id uuid);
+    create function media_public_eligible_v1(_module text, _record uuid, _role text)
+    returns boolean language sql stable as $$
+      select _module = 'directory' and exists(select 1 from businesses where id = _record and status = 'published')
+    $$;
     create table admin_audit_log(actor_id uuid, action text, module text, record_table text, record_id text, diff jsonb);
     grant select, update on businesses, media_assets to service_role;
+    alter table media_assets enable row level security;
+    grant select on media_assets to authenticated;
+    create policy "uploader metadata" on media_assets for select to authenticated using (uploaded_by = auth.uid());
     create table private.fixture_entitlements(business_id uuid primary key, gallery_limit integer, cover boolean);
     create function business_entitlement_int(_business uuid, _feature text, _fallback integer)
     returns integer language sql stable as $$
@@ -70,7 +79,7 @@ async function installFixture(exec: (sql: string) => Promise<unknown>) {
       using (bucket_id = 'business-media' and public.storage_business_media_readable(name));
     create policy "unrelated bucket" on storage.objects for select to anon, authenticated using (bucket_id = 'unrelated');
     alter table businesses enable row level security;
-    grant select, update(gallery) on businesses to authenticated;
+    grant select, update(gallery, cover_image, logo) on businesses to authenticated;
     create policy "listing owner" on businesses to authenticated using (owner_id = auth.uid());
     ${nativeFunctions.join('\n')}
     revoke all on function media_attach_v1(uuid,uuid) from public, anon;
@@ -83,6 +92,7 @@ async function installFixture(exec: (sql: string) => Promise<unknown>) {
       ('${listing}/unlisted.png', 'business-media'), ('${otherListing}/draft.png', 'business-media'),
       ('public.png', 'unrelated');
   `);
+  await exec(readFileSync('src/test/fixtures/source-journal-91319945/0019_media_jobs_public_lookup_v1.sql', 'utf8'));
   await exec(readFileSync('scripts/staging/p6_directory_media_access.sql', 'utf8'));
 }
 
@@ -219,6 +229,58 @@ it('scopes staff approval to the service role and the exact attachment snapshot'
     expect((await tx.query(approve, [asset, null])).rows).toEqual([{ approved: true }]);
     expect((await tx.query(approve, [asset, null])).rows).toEqual([{ approved: false }]);
   });
+});
+
+const submitSql = 'select directory_listing_submit_media_v1($1,$2,$3,$4,$5) as saved';
+
+it('keeps an approved stale retry asset detached and preserves the staff cover selected for public display', async () => {
+  const staffCover = await createAsset('cover');
+  const retryCover = await createAsset('cover');
+  const oldReference = 'media-asset:30000000-0000-4000-8000-000000000001';
+  const staffReference = `media-asset:${staffCover}`;
+  await db.query(`insert into private.fixture_entitlements values ($1,5,true)
+    on conflict (business_id) do update set cover=true`, [listing]);
+  await db.query(`update media_assets set moderation_state='approved', processing_state='ready',
+    created_at=case when id=$1 then now() else now()+interval '1 day' end where id in ($1,$2)`, [staffCover, retryCover]);
+  await attach(staffCover);
+  await db.query('update businesses set cover_image=$1 where id=$2', [staffReference, listing]);
+
+  const publicCover = () => asViewer('anon', '', `select media_public_asset_v1('directory',$1,'cover') as id`, [listing]);
+  expect(await publicCover()).toEqual([{ id: staffCover }]);
+  expect(await asViewer('authenticated', owner, submitSql, [listing, oldReference, null, `media-asset:${retryCover}`, null]))
+    .toEqual([{ saved: false }]);
+  expect(await asViewer('authenticated', owner, submitSql, [listing, oldReference, null, null, null]))
+    .toEqual([{ saved: false }]);
+  expect(await attachedTo(retryCover)).toBeNull();
+  expect((await db.query('select cover_image from businesses where id=$1', [listing])).rows)
+    .toEqual([{ cover_image: staffReference }]);
+  expect(await publicCover()).toEqual([{ id: staffCover }]);
+});
+
+it('rolls back the first attachment if the second slot fails, and permits only the listing owner', async () => {
+  const cover = await createAsset('cover');
+  const wrongLogo = await createAsset('gallery');
+  const logo = await createAsset('logo');
+  const coverReference = `media-asset:${cover}`;
+  const logoReference = `media-asset:${logo}`;
+  await db.query(`insert into private.fixture_entitlements values ($1,5,true)
+    on conflict (business_id) do update set cover=true`, [freeListing]);
+
+  await expect(asViewer('authenticated', delegate, submitSql, [freeListing, null, null, coverReference, null]))
+    .rejects.toMatchObject({ code: '42501' });
+  await expect(asViewer('anon', '', submitSql, [freeListing, null, null, coverReference, null]))
+    .rejects.toMatchObject({ code: '42501' });
+  await expect(asViewer('authenticated', owner, submitSql, [freeListing, null, null, coverReference, `media-asset:${wrongLogo}`]))
+    .rejects.toMatchObject({ code: '42501' });
+  expect(await attachedTo(cover)).toBeNull();
+  expect(await asViewer('authenticated', owner, submitSql, [freeListing, null, null, coverReference, logoReference]))
+    .toEqual([{ saved: true }]);
+  expect(await attachedTo(cover)).toBe(freeListing);
+  expect(await attachedTo(logo)).toBe(freeListing);
+  expect(await asViewer('authenticated', owner, submitSql, [freeListing, coverReference, logoReference, null, logoReference]))
+    .toEqual([{ saved: true }]);
+  expect((await db.query('select cover_image,logo from businesses where id=$1', [freeListing])).rows)
+    .toEqual([{ cover_image: null, logo: logoReference }]);
 });
 
 // Point DIRECTORY_MEDIA_LOCK_TEST_URL at a disposable loopback PostgreSQL
