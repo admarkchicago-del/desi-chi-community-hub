@@ -13,6 +13,7 @@ const listing = '20000000-0000-4000-8000-000000000001';
 const otherListing = '20000000-0000-4000-8000-000000000002';
 const reel = '20000000-0000-4000-8000-000000000003';
 const freeListing = '20000000-0000-4000-8000-000000000004';
+const staffCoverListing = '20000000-0000-4000-8000-000000000005';
 
 async function installFixture(exec: (sql: string) => Promise<unknown>) {
   const mediaContract = readFileSync('src/test/fixtures/source-journal-91319945/0014_shared_media_contract_v1.sql', 'utf8');
@@ -87,12 +88,18 @@ async function installFixture(exec: (sql: string) => Promise<unknown>) {
     grant execute on function media_attach_v1(uuid,uuid) to authenticated, service_role;
 
     insert into businesses(id, owner_id, status) values ('${listing}', '${owner}', 'published'),
-      ('${otherListing}', '${otherOwner}', 'draft'), ('${freeListing}', '${owner}', 'draft');
+      ('${otherListing}', '${otherOwner}', 'draft'), ('${freeListing}', '${owner}', 'draft'),
+      ('${staffCoverListing}', '${owner}', 'published');
     insert into reels values ('${reel}', '${owner}');
     insert into storage.objects values ('${listing}/legacy-cover.png', 'business-media'),
       ('${listing}/unlisted.png', 'business-media'), ('${otherListing}/draft.png', 'business-media'),
       ('public.png', 'unrelated');
   `);
+  const nativeGuard = readFileSync('src/test/fixtures/source-journal-91319945/0017_approved_media_lookup_v1.sql', 'utf8')
+    .split(/\r?\n/).filter(line => line.startsWith('CREATE OR REPLACE FUNCTION public.media_reference_guard_v1(')
+      || line.startsWith('CREATE TRIGGER business_media_reference_v1 '));
+  expect(nativeGuard).toHaveLength(2);
+  await exec(nativeGuard.join('\n'));
   await exec(readFileSync('src/test/fixtures/source-journal-91319945/0019_media_jobs_public_lookup_v1.sql', 'utf8'));
   await exec(readFileSync('scripts/staging/p6_directory_media_access.sql', 'utf8'));
 }
@@ -254,6 +261,7 @@ it('keeps an approved stale retry asset detached and preserves the staff cover s
   await db.query(`insert into private.fixture_entitlements values ($1,5,true)
     on conflict (business_id) do update set cover=true`, [listing]);
   await db.query(`update media_assets set moderation_state='approved', processing_state='ready',
+    variants='{"social_share":{"path":"cover.png","version":1}}',
     created_at=case when id=$1 then now() else now()+interval '1 day' end where id in ($1,$2)`, [staffCover, retryCover]);
   await attach(staffCover);
   await db.query('update businesses set cover_image=$1 where id=$2', [staffReference, listing]);
@@ -268,6 +276,37 @@ it('keeps an approved stale retry asset detached and preserves the staff cover s
   expect((await db.query('select cover_image from businesses where id=$1', [listing])).rows)
     .toEqual([{ cover_image: staffReference }]);
   expect(await publicCover()).toEqual([{ id: staffCover }]);
+});
+
+it('saves an owner logo without reattaching or replacing the approved staff cover', async () => {
+  const staffCover = await createAsset('cover', staff);
+  const ownerLogo = await createAsset('logo');
+  const differentStaffCover = await createAsset('cover', staff);
+  const coverReference = `media-asset:${staffCover}`;
+  const logoReference = `media-asset:${ownerLogo}`;
+  await db.query('insert into private.fixture_entitlements values ($1,5,true)', [staffCoverListing]);
+  await db.query(`update media_assets set source_record_id=$1, moderation_state='approved', processing_state='ready',
+    variants='{"social_share":{"path":"cover.png","version":1}}',
+    created_at=case when id=$2 then now() else now()-interval '1 day' end where id in ($2,$3)`,
+  [staffCoverListing, staffCover, differentStaffCover]);
+  await db.query('update businesses set cover_image=$1 where id=$2', [coverReference, staffCoverListing]);
+  await db.query("update private.fixture_entitlements set cover=false where business_id=$1", [staffCoverListing]);
+  await db.query(`update media_assets set moderation_state='approved', processing_state='ready',
+    variants='{"logo_square":{"path":"logo.png","version":1}}' where id=$1`, [ownerLogo]);
+
+  expect(await asViewer('authenticated', owner, 'select id from media_assets where id=$1', [staffCover])).toEqual([]);
+  expect(await asViewer('authenticated', owner, submitSql, [staffCoverListing, coverReference, null, coverReference, logoReference]))
+    .toEqual([{ saved: true }]);
+  expect(await attachedTo(ownerLogo)).toBe(staffCoverListing);
+  expect((await db.query('select cover_image, logo from businesses where id=$1', [staffCoverListing])).rows)
+    .toEqual([{ cover_image: coverReference, logo: logoReference }]);
+  expect(await asViewer('anon', '', `select media_public_asset_v1('directory',$1,'cover') as id`, [staffCoverListing]))
+    .toEqual([{ id: staffCover }]);
+  await expect(asViewer('authenticated', owner, submitSql,
+    [staffCoverListing, coverReference, logoReference, `media-asset:${differentStaffCover}`, logoReference]))
+    .rejects.toMatchObject({ code: '42501' });
+  await expect(asViewer('authenticated', owner, 'update businesses set cover_image=$1 where id=$2',
+    [`media-asset:${differentStaffCover}`, staffCoverListing])).rejects.toThrow('Invalid or cross-owner media reference');
 });
 
 it('rolls back the first attachment if the second slot fails, and permits only the listing owner', async () => {
