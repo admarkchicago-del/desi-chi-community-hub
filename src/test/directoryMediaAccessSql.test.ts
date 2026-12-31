@@ -297,6 +297,8 @@ it('saves an owner logo without reattaching or replacing the approved staff cove
   expect(await asViewer('authenticated', owner, 'select id from media_assets where id=$1', [staffCover])).toEqual([]);
   expect(await asViewer('authenticated', owner, submitSql, [staffCoverListing, coverReference, null, coverReference, logoReference]))
     .toEqual([{ saved: true }]);
+  expect(await asViewer('authenticated', owner, submitSql, [staffCoverListing, coverReference, logoReference, coverReference, logoReference]))
+    .toEqual([{ saved: true }]);
   expect(await attachedTo(ownerLogo)).toBe(staffCoverListing);
   expect((await db.query('select cover_image, logo from businesses where id=$1', [staffCoverListing])).rows)
     .toEqual([{ cover_image: coverReference, logo: logoReference }]);

@@ -199,9 +199,9 @@ BEGIN
         RAISE EXCEPTION 'Invalid Directory image reference' USING ERRCODE = '22023';
       END IF;
       asset_id := pg_catalog.substr(slot.reference, 13)::uuid;
-      -- Leave an unchanged cover in place during a logo-only edit. An owner
+      -- Leave an unchanged cover in place on a logo edit or its retry. An owner
       -- upload that still needs its first attachment must use the normal path.
-      IF slot.role = 'cover' AND slot.reference = saved_cover AND saved_logo IS DISTINCT FROM _logo
+      IF slot.role = 'cover' AND slot.reference = saved_cover
          AND NOT EXISTS (SELECT 1 FROM public.media_assets
            WHERE id = asset_id AND uploaded_by = auth.uid() AND source_record_id IS NULL) THEN
         CONTINUE;
