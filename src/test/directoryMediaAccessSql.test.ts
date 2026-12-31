@@ -34,7 +34,7 @@ async function installFixture(exec: (sql: string) => Promise<unknown>) {
       $$select nullif(current_setting('test.uid', true), '')::uuid$$;
     create function is_admin_user(uuid) returns boolean language sql stable as $$select $1 = '${staff}'$$;
     create table businesses(id uuid primary key, owner_id uuid, status text, gallery jsonb default '[]',
-      cover_image text, logo text, updated_at timestamptz default now());
+      cover_image text, logo text, updated_at timestamptz default now(), sales_notes text, admin_notes text, entity_id uuid);
     create table reels(id uuid primary key, user_id uuid);
     create table media_assets(
       id uuid primary key default gen_random_uuid(), uploaded_by uuid, contract_version integer default 1,
@@ -79,7 +79,8 @@ async function installFixture(exec: (sql: string) => Promise<unknown>) {
       using (bucket_id = 'business-media' and public.storage_business_media_readable(name));
     create policy "unrelated bucket" on storage.objects for select to anon, authenticated using (bucket_id = 'unrelated');
     alter table businesses enable row level security;
-    grant select, update(gallery, cover_image, logo) on businesses to authenticated;
+    grant select(id, owner_id, status, gallery, cover_image, logo, updated_at),
+      update(gallery, cover_image, logo) on businesses to authenticated;
     create policy "listing owner" on businesses to authenticated using (owner_id = auth.uid());
     ${nativeFunctions.join('\n')}
     revoke all on function media_attach_v1(uuid,uuid) from public, anon;
@@ -232,6 +233,18 @@ it('scopes staff approval to the service role and the exact attachment snapshot'
 });
 
 const submitSql = 'select directory_listing_submit_media_v1($1,$2,$3,$4,$5) as saved';
+
+it('locks and updates the owner listing with column-level SELECT grants', async () => {
+  await expect(asViewer('authenticated', owner, 'select * from businesses where id=$1', [listing]))
+    .rejects.toMatchObject({ code: '42501' });
+  const cover = 'https://example.test/legacy-cover.png';
+  expect(await asViewer('authenticated', owner, submitSql, [listing, null, null, cover, null]))
+    .toEqual([{ saved: true }]);
+  expect(await asViewer('authenticated', owner, 'select cover_image, logo from businesses where id=$1', [listing]))
+    .toEqual([{ cover_image: cover, logo: null }]);
+  expect(await asViewer('authenticated', owner, submitSql, [listing, cover, null, null, null]))
+    .toEqual([{ saved: true }]);
+});
 
 it('keeps an approved stale retry asset detached and preserves the staff cover selected for public display', async () => {
   const staffCover = await createAsset('cover');

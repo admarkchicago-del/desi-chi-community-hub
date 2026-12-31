@@ -137,15 +137,17 @@ CREATE FUNCTION public.directory_listing_submit_media_v1(
   _listing uuid, _expected_cover text, _expected_logo text, _cover text, _logo text
 ) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $function$
 DECLARE
-  listing public.businesses;
+  saved_cover text;
+  saved_logo text;
   slot record;
   asset_id uuid;
 BEGIN
-  SELECT * INTO listing FROM public.businesses WHERE id = _listing AND owner_id = auth.uid() FOR NO KEY UPDATE;
+  SELECT cover_image, logo INTO saved_cover, saved_logo
+  FROM public.businesses WHERE id = _listing AND owner_id = auth.uid() FOR NO KEY UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Directory listing unavailable' USING ERRCODE = '42501';
   END IF;
-  IF listing.cover_image IS DISTINCT FROM _expected_cover OR listing.logo IS DISTINCT FROM _expected_logo THEN
+  IF saved_cover IS DISTINCT FROM _expected_cover OR saved_logo IS DISTINCT FROM _expected_logo THEN
     RETURN false;
   END IF;
 
@@ -163,10 +165,10 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF listing.cover_image IS DISTINCT FROM _cover OR listing.logo IS DISTINCT FROM _logo THEN
+  IF saved_cover IS DISTINCT FROM _cover OR saved_logo IS DISTINCT FROM _logo THEN
     UPDATE public.businesses SET cover_image = _cover, logo = _logo WHERE id = _listing
-      RETURNING * INTO listing;
-    IF NOT FOUND OR listing.cover_image IS DISTINCT FROM _cover OR listing.logo IS DISTINCT FROM _logo THEN
+      RETURNING cover_image, logo INTO saved_cover, saved_logo;
+    IF NOT FOUND OR saved_cover IS DISTINCT FROM _cover OR saved_logo IS DISTINCT FROM _logo THEN
       RAISE EXCEPTION 'The listing image changes could not be confirmed';
     END IF;
   END IF;
